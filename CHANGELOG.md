@@ -4,6 +4,10 @@ All notable changes to ProofPR are documented here. The format follows [Keep a C
 
 ## Unreleased
 
+## 0.1.0-alpha.0 — 2026-12-18
+
+First preview release, published to npm under the `next` tag.
+
 ### Added
 
 - `proofpr verify`: runs base and head (default: the working tree) in git worktrees, measures page time, TTFB, SQL queries, network requests and console errors, and reports changes beyond the noise band.

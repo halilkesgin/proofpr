@@ -50,6 +50,18 @@ With a single maintainer, GitHub doesn't let you approve your own PR, so a requi
 - Agent output: still short? The token budget test must pass.
 - **Fork PRs:** CI runs them without secrets and with read-only permissions. Don't add workflows that use `pull_request_target` to run fork code.
 
-## Releases (once on npm)
+## Releases
 
-Not set up yet. Planned: Changesets for versioning and the changelog, npm Trusted Publishing from a release workflow, GitHub Releases with notes. See the roadmap.
+Releases are published to npm by `.github/workflows/release.yml` with **npm Trusted Publishing**: GitHub Actions proves its identity to npm, so no npm token exists anywhere. The very first version (`0.1.0-alpha.0`) was published by hand to create the package.
+
+To release:
+
+1. Open a PR that bumps `packages/proofpr/package.json` `version` and moves the "Unreleased" changelog entries under the new version. Merge it.
+2. Create the release from `main`:
+   ```bash
+   gh release create v0.1.0-alpha.1 --target main --generate-notes --prerelease   # alpha/beta → npm tag `next`
+   gh release create v0.1.0 --target main --generate-notes                        # stable → npm tag `latest`
+   ```
+3. The Release workflow runs the checks, verifies the tag matches the version, and publishes with provenance.
+
+npm package settings (once): Trusted Publisher = GitHub Actions, `halilkesgin/proofpr`, workflow `release.yml`; publishing access = "Require two-factor authentication and disallow tokens".
