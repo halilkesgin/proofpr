@@ -6,6 +6,7 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ### Added
 
+- Coverage-based impact map: when a run builds a base it hasn't seen, PRWitness also records which source files each flow executes on the server (`NODE_V8_COVERAGE` and `v8.takeCoverage()`, traced back through the build's source maps, one fresh server per flow). Later runs against that base use it together with the import graph, so a change to an API route or another file no page imports no longer runs every flow. `prwitness impact` uses it too.
 - Flow `visit` types: `repeat` (a second load in the same browser, warm caches) and `navigate` (load `from`, click `link`, time from the click to content, with `prefetch: false` to block Next.js router prefetches). Impact analysis counts the start page too. The example app has one of each.
 - `scripts/detection-limit.sh` and a manual **Detection limit** workflow measure how small a planted delay is caught. Laptop results in `docs/detection-limit.md`: 5 ms caught 5/5, no false positives in 10 no-change runs.
 - JSON Schema for run records: `prwitness schema`, and `schema/run.schema.json` in the package. The TypeScript types are inferred from the same Zod schema, so they can't drift.

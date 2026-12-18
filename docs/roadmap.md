@@ -66,7 +66,7 @@ Still open from the MVP plan:
 - [x] Ready signal: tell an empty list and a loading skeleton apart from real content.
 - [x] Privacy: mask cookies, tokens and personal data in console error text before storing it.
 - [x] Record the lockfile hash and Postgres version in run records.
-- [ ] Coverage-based impact map (`NODE_V8_COVERAGE` + Playwright coverage) to replace the regex import graph.
+- [x] Coverage-based impact map (`NODE_V8_COVERAGE`) alongside the import graph. Browser-only code is still traced by imports.
 - [x] JSON Schema for the run record, generated from the types.
 - [x] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI ([results](detection-limit.md)): 5 ms on a laptop, 10 ms on CI, no false positives.
 - [ ] End-to-end try in Claude Code and Codex: the agent writes a regression, PRWitness catches it, the agent fixes it.

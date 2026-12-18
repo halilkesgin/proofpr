@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import type { Flow } from "./config.js";
+import type { CoverageMap } from "./coverage.js";
 
 const CODE_EXT = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"];
 const PAGE_FILE = /^page\.(tsx|ts|jsx|js)$/;
@@ -16,9 +17,10 @@ export type { Impact };
 
 /**
  * Decide which flows a set of changed files can affect.
- * Conservative by design: if a changed code file can't be traced to any flow, every flow runs.
+ * A file affects a flow if the flow ran it on the base build (coverage map, when one was recorded) or if the flow's
+ * page imports it. Conservative by design: if a changed code file can't be traced to any flow, every flow runs.
  */
-export function analyzeImpact(repo: string, flows: Flow[], changed: string[]): Impact {
+export function analyzeImpact(repo: string, flows: Flow[], changed: string[], coverage: CoverageMap | null = null): Impact {
   const all = (why: string): Impact => ({ flows: flows.map((f) => f.id), reason: {}, allFlows: true, why });
 
   const global = changed.find((f) => GLOBAL_FILE.test(f) || f.startsWith("public/"));
@@ -28,28 +30,34 @@ export function analyzeImpact(repo: string, flows: Flow[], changed: string[]): I
   if (!code.length) return { flows: [], reason: {}, allFlows: false, why: "no app code changed" };
 
   const graph = new ImportGraph(repo);
-  const reach = new Map<string, Set<string>>(); // flow id -> files it reaches
+  const reach = new Map<string, Set<string>>(); // flow id -> files it imports or ran
   for (const flow of flows) {
+    const ran = coverage?.flows[flow.id];
     // A navigation also runs the page it starts from.
     const paths = flow.from ? [flow.from, flow.path] : [flow.path];
     const found = paths.map((p) => nextAppRouterEntries(repo, p));
     const entries = flow.entry ?? found.flat();
-    if (!flow.entry && found.some((e) => !e.length))
+    if (!flow.entry && !ran && found.some((e) => !e.length))
       return all(`could not find the source of flow ${flow.id} (${paths.join(" → ")}); set flows[].entry`);
-    reach.set(flow.id, graph.reachable(entries));
+    reach.set(flow.id, new Set([...graph.reachable(entries), ...(ran ?? [])]));
   }
 
   const affected = new Set<string>();
   const reason: Record<string, string> = {};
   for (const file of code) {
     const users = flows.filter((f) => reach.get(f.id)!.has(file)).map((f) => f.id);
-    if (!users.length) return all(`${file} is not imported by any flow (it may be an API route or used at runtime)`);
+    if (!users.length) return all(`${file} is not run or imported by any flow`);
     for (const id of users) {
       affected.add(id);
       reason[id] ??= file;
     }
   }
-  return { flows: flows.map((f) => f.id).filter((id) => affected.has(id)), reason, allFlows: false, why: "import graph" };
+  return {
+    flows: flows.map((f) => f.id).filter((id) => affected.has(id)),
+    reason,
+    allFlows: false,
+    why: coverage ? "coverage map and import graph" : "import graph",
+  };
 }
 
 export function isTestFile(file: string): boolean {

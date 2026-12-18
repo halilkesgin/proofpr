@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import pg from "pg";
 import type { Config } from "./config.js";
 import { checkoutWorktree, type Revision, shortSha } from "./git.js";
-import { freePort, progress, sh, startDetached, waitForHttp } from "./proc.js";
+import { freePort, progress, sh, startDetached, stop, waitForHttp } from "./proc.js";
 
 export type Prepared = {
   role: "base" | "head";
@@ -77,13 +77,15 @@ export async function prepare(repo: string, config: Config, role: "base" | "head
 }
 
 /** Start one server process for a prepared version. Base gets two of these (A and B) to measure noise. */
-export async function startServer(p: Prepared, config: Config): Promise<number> {
+export async function startServer(p: Prepared, config: Config, extraEnv: NodeJS.ProcessEnv = {}): Promise<Server> {
   const port = await freePort();
-  const env = { ...p.env, PORT: String(port), NODE_ENV: "production" };
+  const env = { ...p.env, PORT: String(port), NODE_ENV: "production", ...extraEnv };
   const child = startDetached(config.app.start, p.dir, env);
   await waitForHttp(`http://127.0.0.1:${port}${config.app.healthPath}`, 60_000, child);
-  return port;
+  return { port, stop: () => stop(child) };
 }
+
+export type Server = { port: number; stop: () => void };
 
 export function hashLockfile(dir: string): string | null {
   for (const name of LOCKFILES) {

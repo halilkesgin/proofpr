@@ -76,8 +76,8 @@ Note: some of these surveys come from companies that sell review tools, so they 
 
 Running every flow on every PR is slow, so PRWitness runs only the affected ones.
 
-- **Coverage map (main method)** — during a base run, PRWitness records which files actually execute in each flow. Playwright and CDP cover the browser; `NODE_V8_COVERAGE` covers the server. The map is cached by commit SHA.
-- **Import graph (fallback)** — for files no flow executes, PRWitness follows the import chain to find the pages that use them.
+- **Coverage map** — the first time a run builds a base, PRWitness records which source files each flow executes on the server: `NODE_V8_COVERAGE` plus `v8.takeCoverage()` through a small `--require` hook, traced back through the build's source maps. Each flow gets a fresh server, because module-level code runs once per process. The map is cached by commit SHA. Browser coverage is not recorded yet: production client bundles ship without source maps.
+- **Import graph** — PRWitness also follows the import chain from each flow's page. A file affects a flow if either method links them, so the coverage map only adds precision; it never drops a flow the import graph finds.
 
 ## 6. Example: `events.ts` changed
 

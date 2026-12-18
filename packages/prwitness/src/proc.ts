@@ -6,13 +6,22 @@ const started: ChildProcess[] = [];
 
 /** Kill every server we started (whole process group). Safe to call twice. */
 export function stopAll(): void {
-  for (const p of started.splice(0)) {
-    if (p.pid === undefined) continue;
-    try {
-      process.kill(-p.pid, "SIGTERM");
-    } catch {
-      // already gone
-    }
+  for (const p of started.splice(0)) kill(p);
+}
+
+/** Kill one server we started, with its children. */
+export function stop(p: ChildProcess): void {
+  const i = started.indexOf(p);
+  if (i >= 0) started.splice(i, 1);
+  kill(p);
+}
+
+function kill(p: ChildProcess): void {
+  if (p.pid === undefined) return;
+  try {
+    process.kill(-p.pid, "SIGTERM");
+  } catch {
+    // already gone
   }
 }
 

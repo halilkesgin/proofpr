@@ -1,10 +1,13 @@
+import { rmSync } from "node:fs";
 import { cpus } from "node:os";
+import { join } from "node:path";
 import { analyzeFlow, applyIntent, assignIds, FLAGGED, type FlowSamples, intentFlows, testEditFindings } from "./analyze.js";
-import { type Flow, loadConfig, loadIntent, UserError } from "./config.js";
+import { type Config, type Flow, loadConfig, loadIntent, UserError } from "./config.js";
+import { CoverageRecorder, executedSources, loadCoverageMap, saveCoverageMap } from "./coverage.js";
 import { changedFiles, type Revision, resolveRef, snapshotWorkingTree } from "./git.js";
 import { analyzeImpact } from "./impact.js";
 import { Measurer } from "./measure.js";
-import { prepare, startServer } from "./prepare.js";
+import { type Prepared, prepare, startServer, workRoot } from "./prepare.js";
 import { progress, stopAll } from "./proc.js";
 import { RUN_SCHEMA, type RunRecord } from "./report.js";
 import { saveRun } from "./store.js";
@@ -36,7 +39,7 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
     ? { flows: opts.flows, reason: {}, allFlows: false, why: "--flows" }
     : opts.allFlows
       ? { flows: config.flows.map((f) => f.id), reason: {}, allFlows: true, why: "--all-flows" }
-      : analyzeImpact(repo, config.flows, changed);
+      : analyzeImpact(repo, config.flows, changed, loadCoverageMap(repo, base.sha));
   const selected = new Set([...impact.flows, ...(intent ? intentFlows(intent, config.flows) : [])]);
   const flows: Flow[] = config.flows.filter((f) => selected.has(f.id));
 
@@ -60,15 +63,15 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
       baseLock = pBase.lockHash;
       headLock = pHead.lockHash;
       progress("starting servers: base A, base B, head");
-      const [portA, portB, portH] = await Promise.all([startServer(pBase, config), startServer(pBase, config), startServer(pHead, config)]);
+      const [a, b, h] = await Promise.all([startServer(pBase, config), startServer(pBase, config), startServer(pHead, config)]);
       await measurer.open();
       sqlUnavailable = measurer.sqlUnavailable;
       browserVersion = measurer.browserVersion;
       postgresVersion = measurer.postgresVersion;
       const targets = {
-        A: { port: portA, dbName: pBase.dbName },
-        B: { port: portB, dbName: pBase.dbName },
-        H: { port: portH, dbName: pHead.dbName },
+        A: { port: a.port, dbName: pBase.dbName },
+        B: { port: b.port, dbName: pBase.dbName },
+        H: { port: h.port, dbName: pHead.dbName },
       };
       // Rotate the order every round so drift (thermal, caches, background load) hits every arm equally.
       const orders = [
@@ -88,6 +91,7 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
         samples[flow.id] = s;
         findings.push(...analyzeFlow(flow, s, config.minMs, sqlUnavailable));
       }
+      if (!loadCoverageMap(repo, base.sha)) await recordCoverageMap(repo, config, pBase, measurer);
     } finally {
       await measurer.close().catch(() => {});
       stopAll();
@@ -120,4 +124,33 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
   };
   saveRun(repo, run);
   return run;
+}
+
+/**
+ * Record which source files each flow runs on the base build, for impact analysis on later runs against the same
+ * base. One fresh server per flow: module-level code runs once per process, so a shared server would credit it to
+ * whichever flow came first. A failure here costs only precision later, so it never fails the run.
+ */
+async function recordCoverageMap(repo: string, config: Config, p: Prepared, measurer: Measurer): Promise<void> {
+  progress("recording which files each flow runs (coverage map)");
+  const tmp = join(workRoot(repo), "coverage", "tmp");
+  const flows: Record<string, string[]> = {};
+  try {
+    for (const [i, flow] of config.flows.entries()) {
+      const recorder = new CoverageRecorder(join(tmp, String(i)));
+      const server = await startServer(p, config, recorder.env(p.env));
+      try {
+        await recorder.take(); // startup and the health check are not part of the flow
+        await measurer.visit(flow, { port: server.port, dbName: p.dbName });
+        flows[flow.id] = [...executedSources(await recorder.take(), p.dir)].sort();
+      } finally {
+        server.stop();
+      }
+    }
+    saveCoverageMap(repo, { schema: 1, sha: p.revision.sha, createdAt: new Date().toISOString(), flows });
+  } catch (e) {
+    progress(`coverage map skipped: ${(e as Error).message.split("\n")[0]}`);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }

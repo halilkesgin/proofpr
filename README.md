@@ -36,7 +36,7 @@ details: prwitness show F1 · full report: prwitness report --format md
 
 ## How it works
 
-1. **Impact.** Changed files → the flows (pages) that import them. Anything it can't trace safely runs every flow.
+1. **Impact.** Changed files → the flows (pages) that run or import them. After a run, PRWitness knows which of your source files each flow executed on the server (V8 coverage on the base build, cached by commit), so API routes and other files no page imports are traced too. Anything it can't trace safely runs every flow.
 2. **Run.** Base and head are checked out into git worktrees _outside_ your repo, built in production mode, and each gets its own fresh database seeded by its own seed script.
 3. **Measure.** Three servers: base A, base B and head. Rounds rotate between them. Each visit uses a fresh browser and records time until the `ready` selector appears, time from then until React has hydrated it (`hydration_ms`), TTFB, SQL queries (`pg_stat_statements`), requests and console errors. Tokens, cookies, credentials, emails and card-like numbers in error text are masked before anything is stored.
 4. **Decide.** The base A vs. base B difference is the **noise band**. A change is reported only when it's bigger than the band _and_ statistically significant (Mann–Whitney, p < 0.01).
@@ -205,7 +205,8 @@ The output is built for small context windows. A passing run is two lines. A fai
 
 ## Limitations
 
-- Next.js App Router only, for now. Other frameworks work if you set `flows[].entry`, but impact analysis is Next.js-aware.
+- Next.js App Router only, for now. Other frameworks work if you set `flows[].entry` (or after the first run records the coverage map), but finding pages by URL is Next.js-aware.
+- The coverage map covers server code. Code that only runs in the browser is traced by imports alone.
 - Flows are a first visit, a repeat visit or one link click. Multi-step flows (forms, logins) are on the [roadmap](docs/roadmap.md).
 - In-app navigations have no TTFB or hydration, so those metrics are N/A for `visit: navigate`.
 - SQL counting needs Postgres with `pg_stat_statements`.

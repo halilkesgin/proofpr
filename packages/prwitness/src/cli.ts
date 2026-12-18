@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Command, Option } from "commander";
 import { loadConfig, loadIntent, UserError } from "./config.js";
+import { loadCoverageMap } from "./coverage.js";
 import { changedFiles, repoRoot, resolveRef, snapshotWorkingTree } from "./git.js";
 import { analyzeImpact } from "./impact.js";
 import { init } from "./init.js";
@@ -110,7 +111,7 @@ program
     const base = resolveRef(repo, opts.base ?? config.defaultBase);
     const head = opts.head ? resolveRef(repo, opts.head) : snapshotWorkingTree(repo).sha;
     const changed = changedFiles(repo, base, head);
-    const impact = analyzeImpact(repo, config.flows, changed);
+    const impact = analyzeImpact(repo, config.flows, changed, loadCoverageMap(repo, base));
     console.log(`changed: ${changed.join(", ") || "nothing"}`);
     console.log(`flows: ${impact.flows.join(", ") || "none"} (${impact.why})`);
     for (const [flow, file] of Object.entries(impact.reason)) console.log(`  ${flow} ← ${file}`);

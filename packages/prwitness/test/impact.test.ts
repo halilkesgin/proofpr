@@ -66,4 +66,16 @@ describe("analyzeImpact", () => {
     expect(analyzeImpact(dir, nav, ["app/page.tsx"]).flows).toEqual(["home-to-about"]);
     expect(analyzeImpact(dir, nav, ["components/hero.tsx"]).flows).toEqual(["home-to-about"]);
   });
+  it("uses the coverage map for files no page imports, and keeps import-graph users", () => {
+    const coverage = { schema: 1 as const, sha: "x", createdAt: "", flows: { "event-detail": ["lib/unused.ts"], events: ["lib/db.ts"] } };
+    const impact = analyzeImpact(dir, flows, ["lib/unused.ts"], coverage);
+    expect(impact).toMatchObject({ flows: ["event-detail"], allFlows: false, why: "coverage map and import graph" });
+    expect(analyzeImpact(dir, flows, ["lib/db.ts"], coverage).flows).toEqual(["events", "event-detail"]);
+  });
+  it("needs no page source for a flow the coverage map has seen", () => {
+    const api = [{ id: "api", path: "/api/health", ready: "body" }];
+    const coverage = { schema: 1 as const, sha: "x", createdAt: "", flows: { api: ["lib/db.ts"] } };
+    expect(analyzeImpact(dir, api, ["lib/db.ts"]).allFlows).toBe(true);
+    expect(analyzeImpact(dir, api, ["lib/db.ts"], coverage)).toMatchObject({ flows: ["api"], allFlows: false });
+  });
 });
