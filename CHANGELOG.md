@@ -4,9 +4,14 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ## Unreleased
 
+## 0.1.0-alpha.1 — 2026-12-18
+
+First release published from GitHub Actions with npm Trusted Publishing.
+
 ### Changed
 
 - README: install in your own app with `npx prwitness@next init` instead of a local checkout.
+- CI: `actions/setup-node` v7 and `actions/upload-artifact` v7.
 
 ## 0.1.0-alpha.0 — 2026-12-18
 
