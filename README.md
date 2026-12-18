@@ -200,7 +200,7 @@ The output is built for small context windows. A passing run is two lines. A fai
 - Flows are single page visits (first visit, fresh browser). Clicks, logins and repeat visits are on the [roadmap](docs/roadmap.md).
 - SQL counting needs Postgres with `pg_stat_statements`.
 - `hydration_ms` (visible → interactive) needs React; on other pages it is N/A. It is timed from React's commit, not from event handlers.
-- Results depend on the machine. CI runners are noisier than laptops; the noise band adapts, but small changes may go undetected. On a laptop, 5 ms server delays were caught 5 out of 5 times with no false positives in 10 runs ([detection limit](docs/detection-limit.md)).
+- Results depend on the machine. CI runners are noisier than laptops; the noise band adapts, but small changes may go undetected. Measured: server delays of 5 ms on a laptop and 10 ms on a GitHub runner were caught every time, with no false positives in 15 no-change runs ([detection limit](docs/detection-limit.md)).
 
 ## Documentation
 
