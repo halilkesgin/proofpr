@@ -1,0 +1,26 @@
+{
+  "name": "proofpr-monorepo",
+  "private": true,
+  "description": "ProofPR: verify AI-written pull requests by running base and head and diffing real behavior.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w proofpr",
+    "test": "npm test -w proofpr",
+    "typecheck": "npm run typecheck -w proofpr",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "example": "npm run build && scripts/example-repo.sh",
+    "e2e": "npm run build && scripts/e2e.sh",
+    "db:start": "scripts/dev-postgres.sh start",
+    "db:stop": "scripts/dev-postgres.sh stop"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}

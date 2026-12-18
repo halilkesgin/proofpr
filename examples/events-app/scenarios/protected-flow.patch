@@ -1,0 +1,9 @@
+diff --git a/lib/events.ts b/lib/events.ts
+--- a/lib/events.ts
++++ b/lib/events.ts
+@@ -21,4 +21,5 @@ export async function getEvents(limit = 50): Promise<EventRow[]> {
+ 
+ export async function getEvent(id: number): Promise<EventRow | null> {
++  await pool.query("select pg_sleep(0.04)");
+   const { rows } = await pool.query<EventRow>(
+     `select e.id, e.title, e.starts_at::text, v.name as venue_name, v.city

@@ -1,0 +1,27 @@
+name: Bug report
+description: ProofPR crashed, reported something wrong, or missed a real change
+labels: [type:bug, needs-triage]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what ProofPR did instead.
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: "`proofpr verify --format agent` output, or the error. Remove anything private."
+      render: text
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Ideally a scenario patch for examples/events-app, or a small public repo.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      placeholder: "proofpr 0.1.0 · Node 24 · macOS 15 · Next.js 16 · Postgres 17"
+    validations: { required: true }

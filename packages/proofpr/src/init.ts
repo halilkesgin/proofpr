@@ -1,0 +1,192 @@
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CONFIG_DIR, CONFIG_FILE, DEFAULT_READY, UserError } from "./config.js";
+import { git } from "./git.js";
+import { ensureIgnored, RUNS_DIR } from "./store.js";
+
+const SKILLS_SRC = fileURLToPath(new URL("../skills", import.meta.url));
+const AGENT_SKILL_DIRS = [".claude/skills", ".agents/skills"]; // Claude Code; Codex and other Agent Skills clients
+const AGENTS_MARKER = "<!-- proofpr -->";
+
+export type InitResult = { written: string[]; skipped: string[]; notes: string[] };
+
+export function init(repo: string, opts: { force?: boolean }): InitResult {
+  const written: string[] = [];
+  const skipped: string[] = [];
+  const notes: string[] = [];
+  const pkgFile = join(repo, "package.json");
+  if (!existsSync(pkgFile)) throw new UserError("no package.json here. ProofPR currently supports Node.js web apps (Next.js first).");
+  const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as {
+    scripts?: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const pm = packageManager(repo);
+  const base = defaultBranch(repo);
+  const command = invocation();
+
+  // ---------- config ----------
+  const configPath = join(repo, CONFIG_FILE);
+  if (existsSync(configPath) && !opts.force) skipped.push(`${CONFIG_FILE} (exists; use --force to overwrite)`);
+  else {
+    mkdirSync(join(repo, CONFIG_DIR, "intents"), { recursive: true });
+    writeFileSync(configPath, configYaml(repo, pkg.scripts ?? {}, deps, pm, base, notes));
+    written.push(CONFIG_FILE);
+  }
+  if (ensureIgnored(repo, `${RUNS_DIR}/`)) written.push(`.gitignore (+ ${RUNS_DIR}/)`);
+
+  // ---------- skills ----------
+  for (const target of AGENT_SKILL_DIRS) {
+    for (const skill of readdirSync(SKILLS_SRC)) {
+      const src = join(SKILLS_SRC, skill, "SKILL.md");
+      const dest = join(repo, target, skill, "SKILL.md");
+      if (existsSync(dest) && !opts.force) {
+        skipped.push(`${relative(repo, dest)} (exists)`);
+        continue;
+      }
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, readFileSync(src, "utf8").replaceAll("{{PROOFPR}}", command).replaceAll("{{BASE}}", base));
+      written.push(relative(repo, dest));
+    }
+  }
+
+  // ---------- AGENTS.md (for agents without skill support) ----------
+  const agentsMd = join(repo, "AGENTS.md");
+  if (existsSync(agentsMd)) {
+    const text = readFileSync(agentsMd, "utf8");
+    if (!text.includes(AGENTS_MARKER)) {
+      appendFileSync(
+        agentsMd,
+        `\n${AGENTS_MARKER}\n## Verifying changes\n\nBefore finishing a change to application code, run \`${command} verify --base ${base} --format agent\`. ` +
+          `If it fails, run \`${command} show <ID>\` for each finding, fix the cause, and verify again. Never edit tests to make findings disappear.\n`,
+      );
+      written.push("AGENTS.md (appended a short section)");
+    }
+  }
+  return { written, skipped, notes };
+}
+
+function configYaml(
+  repo: string,
+  scripts: Record<string, string>,
+  deps: Record<string, string>,
+  pm: PackageManager,
+  base: string,
+  notes: string[],
+): string {
+  const isNext = "next" in deps;
+  const usesPostgres = ["pg", "postgres", "@prisma/client", "drizzle-orm", "@neondatabase/serverless"].some((d) => d in deps);
+  const run = (script: string) => (pm.name === "npm" ? `npm run ${script}` : `${pm.name} run ${script}`);
+
+  const flows = isNext ? discoverNextFlows(repo) : [];
+  if (!flows.length) {
+    flows.push({ id: "home", path: "/", ready: "body" });
+    notes.push("No pages discovered. Edit flows in .proofpr/config.yaml.");
+  }
+  if (flows.some((f) => f.ready !== DEFAULT_READY)) {
+    notes.push(
+      `Set each flow's 'ready' selector to something that appears only when real content is visible, or add data-proofpr-ready="true" to it.`,
+    );
+  }
+
+  const lines = [
+    "# ProofPR configuration. See the Configuration section of the ProofPR README.",
+    "version: 1",
+    `default_base: ${base}`,
+    "",
+    "app:",
+    `  install: ${pm.install}`,
+    `  build: ${scripts.build ? run("build") : "# add your build command"}`,
+    `  start: ${isNext ? "npx next start -p $PORT" : scripts.start ? `${run("start")}  # must listen on $PORT` : "# add your start command (must listen on $PORT)"}`,
+    "  health_path: /",
+    "",
+  ];
+  if (usesPostgres) {
+    if (!scripts.seed) notes.push("No 'seed' script found. Add database.seed so both versions start with the same data.");
+    lines.push(
+      "# Each version gets its own fresh database on this server. pg_stat_statements must be loaded to count queries.",
+      "database:",
+      "  kind: postgres",
+      "  admin_url: postgres://postgres@localhost:5432/postgres",
+      "  url_env: DATABASE_URL",
+      `  ${scripts.seed ? `seed: ${run("seed")}` : "# seed: npm run seed"}`,
+      "",
+    );
+    notes.push("Check database.admin_url in .proofpr/config.yaml points at a local Postgres you can create databases on.");
+  }
+  lines.push("# A flow is one page visit, measured until the 'ready' selector appears.", "flows:");
+  for (const f of flows) lines.push(`  - id: ${f.id}`, `    path: ${f.path}`, `    ready: '${f.ready}'`);
+  lines.push("", "runs:", "  rounds: 15", "  warmup: 2", "");
+  return lines.join("\n");
+}
+
+function discoverNextFlows(repo: string): Array<{ id: string; path: string; ready: string }> {
+  const flows: Array<{ id: string; path: string; ready: string }> = [];
+  for (const appDir of ["app", "src/app"]) {
+    const root = join(repo, appDir);
+    if (!existsSync(root)) continue;
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir).sort()) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) {
+          if (!name.startsWith("_") && !name.startsWith("@") && name !== "api") walk(full);
+          continue;
+        }
+        if (!/^page\.(tsx|ts|jsx|js)$/.test(name)) continue;
+        const segments = relative(root, dir)
+          .split(sep)
+          .filter((s) => s && !/^\(.+\)$/.test(s));
+        if (segments.some((s) => s.startsWith("["))) continue; // dynamic routes need a concrete path; user adds them
+        const path = `/${segments.join("/")}`;
+        const source = readFileSync(full, "utf8");
+        flows.push({
+          id: segments.length
+            ? segments
+                .join("-")
+                .toLowerCase()
+                .replace(/[^a-z0-9-]/g, "-")
+            : "home",
+          path,
+          ready: source.includes("data-proofpr-ready") ? DEFAULT_READY : "main",
+        });
+      }
+    };
+    walk(root);
+  }
+  return flows.slice(0, 8);
+}
+
+type PackageManager = { name: string; install: string };
+
+function packageManager(repo: string): PackageManager {
+  if (existsSync(join(repo, "pnpm-lock.yaml"))) return { name: "pnpm", install: "pnpm install --frozen-lockfile" };
+  if (existsSync(join(repo, "yarn.lock"))) return { name: "yarn", install: "yarn install --frozen-lockfile" };
+  if (existsSync(join(repo, "bun.lock")) || existsSync(join(repo, "bun.lockb")))
+    return { name: "bun", install: "bun install --frozen-lockfile" };
+  return { name: "npm", install: existsSync(join(repo, "package-lock.json")) ? "npm ci" : "npm install" };
+}
+
+function defaultBranch(repo: string): string {
+  try {
+    return git(repo, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).replace(/^origin\//, "");
+  } catch {
+    for (const name of ["main", "master"]) {
+      try {
+        git(repo, ["rev-parse", "--verify", name]);
+        return name;
+      } catch {
+        // try next
+      }
+    }
+    return "main";
+  }
+}
+
+/** How agents should call us: `npx proofpr` when installed as a package, otherwise the absolute path of this build. */
+function invocation(): string {
+  const script = process.argv[1] ?? "";
+  if (script.includes(`${sep}node_modules${sep}`)) return "npx proofpr";
+  return `node ${JSON.stringify(fileURLToPath(new URL("./cli.js", import.meta.url))).slice(1, -1)}`;
+}

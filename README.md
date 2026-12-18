@@ -1,0 +1,206 @@
+# ProofPR
+
+**Your agent wrote the code. ProofPR shows what it actually changed.**
+
+[![CI](https://github.com/halilkesgin/proofpr/actions/workflows/ci.yml/badge.svg)](https://github.com/halilkesgin/proofpr/actions/workflows/ci.yml)
+![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+ProofPR runs your app's **base** and **head** versions side by side, visits the pages a change can affect, and reports what changed in **real behavior**: page time, SQL queries, network requests and errors. It then checks those changes against what the change was **meant** to do.
+
+Reviewers read code but rarely run it. Coding agents say "tests pass", sometimes after editing the tests. ProofPR gives both a short, evidence-backed answer to _"what did this change actually do?"_
+
+```text
+$ proofpr verify --base main --format agent
+proofpr: FAIL · base main@f7a8bf7 vs head working tree@59a72fd · 2/3 flows (events, event-detail) · 15 rounds
+F1 ⚠ events ready_ms +156 ms (8.6 → 164, noise ±5.0) · unexpected
+F2 ⚠ events sql_queries +50 (1 → 51, noise ±0.5) more: 50× select name, city from venues where id = $1 · unexpected
+✅ 9 metrics unchanged
+details: proofpr show F1 · full report: proofpr report --format md
+```
+
+> **Status:** pre-release. It works end to end on Next.js App Router apps with Postgres. Not on npm yet. Run it from source (below).
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Using it in your app](#using-it-in-your-app)
+- [Configuration](#configuration)
+- [Intents](#intents)
+- [Commands](#commands)
+- [Coding agents](#coding-agents)
+- [What it is not](#what-it-is-not)
+- [Limitations](#limitations)
+- [Contributing](#contributing)
+
+## How it works
+
+1. **Impact.** Changed files → the flows (pages) that import them. Anything it can't trace safely runs every flow.
+2. **Run.** Base and head are checked out into git worktrees _outside_ your repo, built in production mode, and each gets its own fresh database seeded by its own seed script.
+3. **Measure.** Three servers: base A, base B and head. Rounds rotate between them. Each visit uses a fresh browser and records time until the `ready` selector appears, TTFB, SQL queries (`pg_stat_statements`), requests and console errors.
+4. **Decide.** The base A vs. base B difference is the **noise band**. A change is reported only when it's bigger than the band _and_ statistically significant (Mann–Whitney, p < 0.01).
+5. **Match.** With an [intent](#intents), each change becomes _expected_, _unexpected_, _contradicts_ or _missing_. Edited test assertions are flagged for review.
+6. **Report.** A short summary for agents, a Markdown report for humans, raw samples in `.proofpr/runs/`, and a summary in `git notes` (`refs/notes/proofpr`).
+
+No server, no account, no API key. Everything runs on your machine or in your CI.
+
+## Quick start
+
+Try it on the bundled example app. You need Node.js 22+, git, and PostgreSQL 14+ binaries (`brew install postgresql@17` on macOS).
+
+```bash
+git clone https://github.com/halilkesgin/proofpr.git && cd proofpr
+npm install
+npx playwright install chromium
+
+npm run db:start      # local Postgres on :54329 with pg_stat_statements, data in .dev/
+npm run example       # builds the CLI and creates .dev/events-app with scenario branches
+
+cd .dev/events-app
+alias proofpr="node $(pwd)/../../packages/proofpr/dist/cli.js"
+
+proofpr impact --head n-plus-one     # which flows does this branch affect?
+proofpr verify --head n-plus-one     # catches the N+1 query and the delay
+proofpr show F3                      # evidence for one finding
+proofpr verify --head protected-flow --intent .proofpr/intents/events-pagination.yaml
+```
+
+Or make your own change in `.dev/events-app` and run `proofpr verify`. Without `--head`, ProofPR measures your **working tree**, uncommitted changes included, without touching your index or branch.
+
+## Using it in your app
+
+Requirements today: a Next.js App Router app, `npm`/`pnpm`/`yarn`/`bun`, and (for SQL counts) a Postgres you can create databases on, with `pg_stat_statements` in `shared_preload_libraries`.
+
+```bash
+cd your-app
+node /path/to/proofpr/packages/proofpr/dist/cli.js init
+```
+
+`init` writes `.proofpr/config.yaml`, adds `.proofpr/runs/` to `.gitignore`, and installs the agent skills. Then:
+
+1. Point `database.admin_url` at your local Postgres and set `database.seed` so both versions start with the same data.
+2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-proofpr-ready="true"` to the element.
+3. Run `proofpr verify`.
+
+## Configuration
+
+`.proofpr/config.yaml`:
+
+```yaml
+version: 1
+default_base: main
+
+app:
+  install: npm ci                    # run when the lockfile changes
+  build: npm run build
+  start: npx next start -p $PORT     # must listen on $PORT
+  health_path: /
+  env: {}                            # extra env vars for build and start
+
+database:                            # optional; without it SQL is reported as N/A
+  kind: postgres
+  admin_url: postgres://postgres@localhost:5432/postgres
+  url_env: DATABASE_URL              # ProofPR sets this to each version's own database
+  seed: npm run seed
+
+flows:
+  - id: events
+    path: /events
+    ready: '[data-proofpr-ready="true"]'
+  - id: event-detail
+    path: /events/1
+    entry: [app/events/[id]/page.tsx]   # optional: override impact analysis
+
+runs:
+  rounds: 15                         # measured rounds per arm
+  warmup: 2                          # dropped rounds
+
+thresholds:
+  min_ms: 5                          # smallest time change worth reporting
+```
+
+Errors point at the line: `.proofpr/config.yaml:3 app: Unrecognized key: "buld"`.
+
+## Intents
+
+An intent says what a change should and shouldn't do. Agents write it before coding (see the `proofpr-intent` skill) and a human confirms it.
+
+```yaml
+# .proofpr/intents/events-pagination.yaml
+change: Show the first 20 events instead of 50
+expect:
+  - flow: events
+    metric: sql_queries # ready_ms | ttfb_ms | sql_queries | console_errors
+    change: none # increase | decrease | none | any
+  - flow: events
+    request: GET /api/events # method + path
+    change: added # added | removed | none
+  - note: The list shows 20 rows # can't be measured: listed for manual checking
+must_not_change:
+  - event-detail
+```
+
+| Verdict       | Meaning                                                 |
+| ------------- | ------------------------------------------------------- |
+| `expected`    | Changed the way the intent said                         |
+| `unexpected`  | Changed, and the intent doesn't mention it              |
+| `contradicts` | Changed against the intent, or changed a protected flow |
+| `missing`     | The intent expected a change that didn't happen         |
+| `review`      | Needs a human: failed runs, edited test assertions      |
+| `changed`     | Changed, and no intent was given                        |
+
+## Commands
+
+| Command                                                                                                                        | What it does                                               |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `proofpr init [--force]`                                                                                                       | Create the config and install agent skills                 |
+| `proofpr verify [--base ref] [--head ref] [--intent file] [--flows a,b] [--all-flows] [--rounds n] [--format agent\|md\|json]` | Measure and report. Exit 0 pass, 1 findings, 2 setup error |
+| `proofpr show <id> [--lines n]`                                                                                                | Evidence for one finding of the last run                   |
+| `proofpr report [--format md\|agent\|json]`                                                                                    | Print the last run again                                   |
+| `proofpr impact [--base ref] [--head ref]`                                                                                     | Which flows a change affects, without running anything     |
+| `proofpr intent check <file>`                                                                                                  | Validate an intent file                                    |
+
+Progress messages appear only in an interactive terminal. Set `PROOFPR_VERBOSE=1` to force them and `PROOFPR_DEBUG=1` for stack traces. Worktrees and build caches live in `~/.cache/proofpr` (`PROOFPR_CACHE_DIR` to change).
+
+## Coding agents
+
+`proofpr init` installs two skills in the [Agent Skills](https://agentskills.io/specification) format:
+
+| Skill            | Purpose                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `proofpr-verify` | Run `verify`, read findings, fix causes, verify again. Never edit tests to hide findings |
+| `proofpr-intent` | Write and confirm an intent before coding                                                |
+
+They go to `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and other clients). If your repo has an `AGENTS.md`, `init` appends a short section for agents without skill support.
+
+The output is built for small context windows. A passing run is two lines. A failing run is one line per finding, and raw evidence stays on disk until an agent asks for it with `proofpr show <id>`.
+
+## What it is not
+
+- **Not product analytics.** It never watches real users or production traffic.
+- **Not a code reviewer.** It doesn't read your diff for style or bugs. It runs the code.
+- **Not a load tester.** It measures single visits under controlled conditions.
+
+## Limitations
+
+- Next.js App Router only, for now. Other frameworks work if you set `flows[].entry`, but impact analysis is Next.js-aware.
+- Flows are single page visits (first visit, fresh browser). Clicks, logins and repeat visits are on the [roadmap](docs/roadmap.md).
+- SQL counting needs Postgres with `pg_stat_statements`.
+- "Ready" means visible, not yet hydrated or interactive.
+- Results depend on the machine. CI runners are noisier than laptops; the noise band adapts, but small changes may go undetected.
+
+## Documentation
+
+- [Design](docs/design.md): the why, the measurement rules and the architecture
+- [Roadmap](docs/roadmap.md): what's done and what's next
+- [Spike results](docs/spike-2026-12.md): the experiment that proved the approach
+- [Maintainers guide](docs/maintainers.md): how we work on GitHub
+
+## Contributing
+
+Contributions are welcome. Every change, including the maintainers' own, goes through a pull request with CI checks. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 The ProofPR Authors.

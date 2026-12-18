@@ -1,0 +1,22 @@
+{
+  "name": "proofpr-demo-events",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "start": "next start",
+    "seed": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "typescript": "7.1.2"
+  },
+  "description": "Example app for ProofPR: a Next.js + Postgres events list with scenario patches."
+}

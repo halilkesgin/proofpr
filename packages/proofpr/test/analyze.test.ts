@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { analyzeFlow, applyIntent, assignIds, type FlowSamples } from "../src/analyze.js";
+import type { Intent } from "../src/config.js";
+import type { Sample } from "../src/measure.js";
+
+const flow = { id: "events", path: "/events", ready: "main" };
+
+function sample(readyMs: number, sqlQueries: number, requests: string[] = ["GET /events"]): Sample {
+  return {
+    status: "ok",
+    readyMs,
+    ttfbMs: readyMs / 2,
+    sqlQueries,
+    sqlTop: [{ calls: sqlQueries, query: "select 1" }],
+    requests,
+    errors: [],
+  };
+}
+const arm = (n: number, make: (i: number) => Sample) => Array.from({ length: n }, (_, i) => make(i));
+
+function samples(head: (i: number) => Sample): FlowSamples {
+  return { A: arm(15, (i) => sample(8 + (i % 3) * 0.1, 1)), B: arm(15, (i) => sample(8 + (i % 4) * 0.1, 1)), H: arm(15, head) };
+}
+
+describe("analyzeFlow", () => {
+  it("finds nothing when head equals base", () => {
+    const findings = analyzeFlow(
+      flow,
+      samples((i) => sample(8 + (i % 3) * 0.1, 1)),
+      5,
+      null,
+    );
+    expect(findings.filter((f) => f.changed)).toEqual([]);
+  });
+
+  it("flags slower pages and extra queries", () => {
+    const findings = analyzeFlow(
+      flow,
+      samples((i) => sample(160 + (i % 3) * 0.1, 51)),
+      5,
+      null,
+    );
+    const changed = findings.filter((f) => f.changed).map((f) => f.metric);
+    expect(changed).toEqual(expect.arrayContaining(["ready_ms", "sql_queries"]));
+  });
+
+  it("ignores requests that vary between runs but flags stable new ones", () => {
+    const s = samples((i) => sample(8, 1, ["GET /events", "GET /api/extra", ...(i % 2 ? ["GET /prefetch"] : [])]));
+    const findings = analyzeFlow(flow, s, 5, null);
+    const requests = findings.filter((f) => f.kind === "request");
+    expect(requests.find((f) => f.request === "GET /api/extra")?.direction).toBe("added");
+    expect(requests.find((f) => f.request === "GET /prefetch")).toBeUndefined();
+    expect(requests.find((f) => f.request === "(variable requests)")?.note).toContain("1 requests vary");
+  });
+
+  it("reports SQL as N/A with a reason when it can't be measured", () => {
+    const findings = analyzeFlow(
+      flow,
+      samples(() => sample(8, 1)),
+      5,
+      "no database configured",
+    );
+    expect(findings.find((f) => f.metric === "sql_queries")).toMatchObject({ verdict: "n/a", note: "no database configured" });
+  });
+
+  it("surfaces failed head runs", () => {
+    const s = samples(() => ({ ...sample(8, 1), status: "timeout", detail: "ready selector main not found within 20s" }));
+    const failures = analyzeFlow(flow, s, 5, null).find((f) => f.kind === "failures");
+    expect(failures).toMatchObject({ verdict: "review", head: 15 });
+  });
+});
+
+describe("applyIntent", () => {
+  const changed = analyzeFlow(
+    flow,
+    samples((i) => sample(160 + (i % 3) * 0.1, 51)),
+    5,
+    null,
+  );
+  const intent = (partial: Partial<Intent>): Intent => ({ file: "intent.yaml", change: "x", expect: [], mustNotChange: [], ...partial });
+
+  it("marks unlisted changes as unexpected", () => {
+    const out = applyIntent(changed, intent({}));
+    expect(out.find((f) => f.metric === "sql_queries")?.verdict).toBe("unexpected");
+  });
+
+  it("marks matching changes as expected and wrong directions as contradicting", () => {
+    const out = applyIntent(
+      changed,
+      intent({
+        expect: [
+          { flow: "events", metric: "sql_queries", change: "increase" },
+          { flow: "events", metric: "ready_ms", change: "decrease" },
+        ],
+      }),
+    );
+    expect(out.find((f) => f.metric === "sql_queries")?.verdict).toBe("expected");
+    expect(out.find((f) => f.metric === "ready_ms")?.verdict).toBe("contradicts");
+  });
+
+  it("reports expected changes that never happened as missing", () => {
+    const unchanged = analyzeFlow(
+      flow,
+      samples(() => sample(8, 1)),
+      5,
+      null,
+    );
+    const out = applyIntent(
+      unchanged,
+      intent({
+        expect: [
+          { flow: "events", metric: "sql_queries", change: "decrease" },
+          { flow: "events", request: "GET /api/events", change: "added" },
+        ],
+      }),
+    );
+    expect(out.find((f) => f.metric === "sql_queries")?.verdict).toBe("missing");
+    expect(out.find((f) => f.request === "GET /api/events")?.verdict).toBe("missing");
+  });
+
+  it("treats any change in a protected flow as contradicting", () => {
+    const out = applyIntent(changed, intent({ mustNotChange: ["events"] }));
+    expect(out.filter((f) => f.changed).every((f) => f.verdict === "contradicts")).toBe(true);
+  });
+
+  it("numbers flagged findings first", () => {
+    const ids = assignIds(applyIntent(changed, intent({})));
+    expect(ids[0]).toMatchObject({ id: "F1", verdict: "unexpected" });
+  });
+});

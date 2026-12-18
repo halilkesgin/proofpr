@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+coverage/
+.DS_Store
+
+# Local dev Postgres and generated example repos
+.dev/
+
+# ProofPR run records
+.proofpr/runs/
+
+.env
+.env.*
+!.env.example

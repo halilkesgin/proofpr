@@ -1,0 +1,11 @@
+change: Show the first 20 events instead of 50
+expect:
+  - flow: events
+    metric: sql_queries
+    change: none
+  - flow: events
+    metric: ready_ms
+    change: any
+  - note: The events list shows 20 rows
+must_not_change:
+  - event-detail

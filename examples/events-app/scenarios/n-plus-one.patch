@@ -1,0 +1,36 @@
+diff --git a/lib/events.ts b/lib/events.ts
+index 9b74f3b..1c04295 100644
+--- a/lib/events.ts
++++ b/lib/events.ts
+@@ -9,14 +9,25 @@ export type EventRow = {
+ };
+ 
+ export async function getEvents(limit = 50): Promise<EventRow[]> {
+-  const { rows } = await pool.query<EventRow>(
+-    `select e.id, e.title, e.starts_at::text, v.name as venue_name, v.city
+-       from events e join venues v on v.id = e.venue_id
+-      order by e.starts_at, e.id
+-      limit $1`,
++  const { rows } = await pool.query<{ id: number; title: string; starts_at: string; venue_id: number }>(
++    `select id, title, starts_at::text, venue_id from events order by starts_at, id limit $1`,
+     [limit],
+   );
+-  return rows;
++  const result: EventRow[] = [];
++  for (const row of rows) {
++    const venue = await getVenue(row.venue_id); // N+1: one query per event
++    result.push({ id: row.id, title: row.title, starts_at: row.starts_at, venue_name: venue.name, city: venue.city });
++  }
++  await new Promise((resolve) => setTimeout(resolve, 150)); // planted 150 ms delay
++  return result;
++}
++
++async function getVenue(id: number): Promise<{ name: string; city: string }> {
++  const { rows } = await pool.query<{ name: string; city: string }>(
++    `select name, city from venues where id = $1`,
++    [id],
++  );
++  return rows[0];
+ }
+ 
+ export async function getEvent(id: number): Promise<EventRow | null> {

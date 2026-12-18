@@ -1,0 +1,136 @@
+import pg from "pg";
+import { type Browser, chromium } from "playwright";
+import type { Flow } from "./config.js";
+
+export type Sample = {
+  status: "ok" | "timeout" | "http-error" | "error";
+  detail?: string;
+  readyMs: number | null;
+  ttfbMs: number | null;
+  sqlQueries: number | null;
+  sqlTop: Array<{ calls: number; query: string }>;
+  requests: string[];
+  errors: string[];
+};
+
+export type Target = { port: number; dbName?: string };
+
+const READY_SCRIPT = (selector: string) => `
+  window.__proofprReady = null;
+  const check = () => document.querySelector(${JSON.stringify(selector)});
+  new MutationObserver((_, obs) => {
+    if (window.__proofprReady === null && check()) { window.__proofprReady = performance.now(); obs.disconnect(); }
+  }).observe(document, { childList: true, subtree: true, attributes: true });
+`;
+
+/** Replace build hashes, ids and query strings so the same request matches across builds. */
+export function normalizeRequest(method: string, url: string): string {
+  const u = new URL(url);
+  let path = u.pathname
+    .replace(/^\/_next\/static\/.+/, "/_next/static/*")
+    .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, "/:uuid")
+    .replace(/\/[0-9a-f]{24,}(?=\/|$)/gi, "/:hash");
+  if (u.search) path += "?…";
+  return `${method} ${path}`;
+}
+
+export class Measurer {
+  private browser!: Browser;
+  private admin: pg.Client | null = null;
+  sqlUnavailable: string | null = null;
+  browserVersion = "not started";
+
+  constructor(private adminUrl?: string) {}
+
+  async open(): Promise<void> {
+    try {
+      this.browser = await chromium.launch();
+      this.browserVersion = `chromium ${this.browser.version()}`;
+    } catch (e) {
+      throw new Error(`could not start Chromium. Run: npx playwright install chromium\n${(e as Error).message.split("\n")[0]}`);
+    }
+    if (!this.adminUrl) {
+      this.sqlUnavailable = "no database configured";
+      return;
+    }
+    this.admin = new pg.Client({ connectionString: this.adminUrl });
+    await this.admin.connect();
+    try {
+      await this.admin.query("create extension if not exists pg_stat_statements");
+      await this.admin.query("select 1 from pg_stat_statements limit 1");
+    } catch {
+      this.sqlUnavailable = "pg_stat_statements is not loaded (add shared_preload_libraries = 'pg_stat_statements')";
+    }
+  }
+
+  async close(): Promise<void> {
+    await this.browser?.close();
+    await this.admin?.end();
+  }
+
+  async visit(flow: Flow, target: Target): Promise<Sample> {
+    const dbOid = await this.dbOid(target.dbName);
+    if (dbOid !== null) await this.admin!.query("select pg_stat_statements_reset(0, $1, 0)", [dbOid]);
+
+    const context = await this.browser.newContext(); // fresh state = first direct visit
+    await context.addInitScript(READY_SCRIPT(flow.ready));
+    const page = await context.newPage();
+    const requests: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (r) => requests.push(normalizeRequest(r.method(), r.url())));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text().slice(0, 300));
+    });
+    page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
+
+    const sample: Sample = { status: "ok", readyMs: null, ttfbMs: null, sqlQueries: null, sqlTop: [], requests, errors };
+    try {
+      const res = await page.goto(`http://127.0.0.1:${target.port}${flow.path}`, { waitUntil: "commit", timeout: 20_000 });
+      if (res && res.status() >= 400) {
+        sample.status = "http-error";
+        sample.detail = `HTTP ${res.status()}`;
+      }
+      await page.waitForFunction(() => (window as unknown as { __proofprReady: number | null }).__proofprReady !== null, null, {
+        timeout: 20_000,
+      });
+      await page.waitForLoadState("load");
+      const timing = await page.evaluate(() => ({
+        ready: (window as unknown as { __proofprReady: number }).__proofprReady,
+        ttfb: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.responseStart ?? null,
+      }));
+      sample.readyMs = timing.ready;
+      sample.ttfbMs = timing.ttfb;
+    } catch (e) {
+      const err = e as Error;
+      if (sample.status === "ok") {
+        sample.status = err.name === "TimeoutError" ? "timeout" : "error";
+        sample.detail = err.name === "TimeoutError" ? `ready selector ${flow.ready} not found within 20s` : err.message.split("\n")[0];
+      }
+    } finally {
+      await context.close();
+    }
+
+    if (dbOid !== null) {
+      const { rows } = await this.admin!.query<{ query: string; calls: string }>(
+        `select query, calls from pg_stat_statements
+          where dbid = $1 and query not ilike '%pg_stat_statements%'
+          order by calls desc`,
+        [dbOid],
+      );
+      sample.sqlQueries = rows.reduce((sum, r) => sum + Number(r.calls), 0);
+      sample.sqlTop = rows.slice(0, 25).map((r) => ({ calls: Number(r.calls), query: r.query.replace(/\s+/g, " ").trim().slice(0, 160) }));
+    }
+    return sample;
+  }
+
+  private oidCache = new Map<string, number>();
+  private async dbOid(name?: string): Promise<number | null> {
+    if (!name || !this.admin || this.sqlUnavailable) return null;
+    const cached = this.oidCache.get(name);
+    if (cached !== undefined) return cached;
+    const { rows } = await this.admin.query<{ oid: number }>("select oid from pg_database where datname = $1", [name]);
+    if (!rows[0]) return null;
+    this.oidCache.set(name, rows[0].oid);
+    return rows[0].oid;
+  }
+}

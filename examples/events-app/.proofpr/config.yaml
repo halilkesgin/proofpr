@@ -1,0 +1,32 @@
+# ProofPR configuration. See the Configuration section of the ProofPR README.
+version: 1
+default_base: main
+
+app:
+  install: npm ci
+  build: npm run build
+  start: npx next start -p $PORT
+  health_path: /
+
+# Each version gets its own fresh database on this server. pg_stat_statements must be loaded to count queries.
+database:
+  kind: postgres
+  admin_url: postgres://postgres@localhost:54329/postgres # scripts/dev-postgres.sh
+  url_env: DATABASE_URL
+  seed: npm run seed
+
+# A flow is one page visit, measured until the 'ready' selector appears.
+flows:
+  - id: events
+    path: /events
+    ready: '[data-proofpr-ready="true"]'
+  - id: event-detail
+    path: /events/1
+    ready: '[data-proofpr-ready="true"]'
+  - id: home
+    path: /
+    ready: 'a[href="/events"]'
+
+runs:
+  rounds: 15
+  warmup: 2
