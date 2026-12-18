@@ -39,6 +39,7 @@ export class Measurer {
   private admin: pg.Client | null = null;
   sqlUnavailable: string | null = null;
   browserVersion = "not started";
+  postgresVersion: string | null = null;
 
   constructor(private adminUrl?: string) {}
 
@@ -55,6 +56,8 @@ export class Measurer {
     }
     this.admin = new pg.Client({ connectionString: this.adminUrl });
     await this.admin.connect();
+    const { rows } = await this.admin.query<{ server_version: string }>("show server_version");
+    this.postgresVersion = rows[0]?.server_version ?? null;
     try {
       await this.admin.query("create extension if not exists pg_stat_statements");
       await this.admin.query("select 1 from pg_stat_statements limit 1");

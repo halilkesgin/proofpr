@@ -85,7 +85,7 @@ export async function startServer(p: Prepared, config: Config): Promise<number> 
   return port;
 }
 
-function hashLockfile(dir: string): string | null {
+export function hashLockfile(dir: string): string | null {
   for (const name of LOCKFILES) {
     const file = join(dir, name);
     if (existsSync(file)) return createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 16);

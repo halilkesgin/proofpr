@@ -9,13 +9,14 @@ export type RunRecord = {
   id: string;
   createdAt: string;
   result: "pass" | "fail";
-  base: { label: string; sha: string; buildMs: number | null };
-  head: { label: string; sha: string; snapshot: boolean; buildMs: number | null };
+  // lockHash: first 16 hex chars of the lockfile's sha256, null without a lockfile or when nothing was prepared.
+  base: { label: string; sha: string; buildMs: number | null; lockHash: string | null };
+  head: { label: string; sha: string; snapshot: boolean; buildMs: number | null; lockHash: string | null };
   settings: { rounds: number; warmup: number; minMs: number };
   changedFiles: string[];
   impact: Impact & { ran: string[]; skipped: string[] };
   intent: { file: string; change: string; notes: string[] } | null;
-  env: { node: string; platform: string; arch: string; cpus: number; browser: string };
+  env: { node: string; platform: string; arch: string; cpus: number; browser: string; postgres: string | null };
   findings: Finding[];
   samples: Record<string, FlowSamples>;
 };
@@ -132,7 +133,7 @@ export function renderMarkdown(run: RunRecord): string {
   const notes = run.intent?.notes ?? [];
   if (notes.length) out.push(`\n### Verify manually\n\n${notes.map((n) => `- [ ] ${n}`).join("\n")}`);
   out.push(
-    `\n<sub>${run.env.platform}/${run.env.arch}, ${run.env.cpus} CPUs, Node ${run.env.node}, ${run.env.browser}. ` +
+    `\n<sub>${run.env.platform}/${run.env.arch}, ${run.env.cpus} CPUs, Node ${run.env.node}, ${run.env.browser}${run.env.postgres ? `, PostgreSQL ${run.env.postgres}` : ""}. ` +
       `Build time is measured separately and never counted in page time (base ${run.base.buildMs ?? "cached"} ms, head ${run.head.buildMs ?? "cached"} ms). ` +
       `A change is reported only when it exceeds the noise band and p < 0.01.</sub>`,
   );

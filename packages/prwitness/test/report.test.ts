@@ -25,13 +25,13 @@ function run(head: [number, number], flowCount = 1): RunRecord {
     id: "t",
     createdAt: "2026-12-18T00:00:00Z",
     result: classified.some((f) => f.changed) ? "fail" : "pass",
-    base: { label: "main", sha: "a".repeat(40), buildMs: 1000 },
-    head: { label: "working tree", sha: "b".repeat(40), snapshot: true, buildMs: 1000 },
+    base: { label: "main", sha: "a".repeat(40), buildMs: 1000, lockHash: "0123456789abcdef" },
+    head: { label: "working tree", sha: "b".repeat(40), snapshot: true, buildMs: 1000, lockHash: "0123456789abcdef" },
     settings: { rounds: 15, warmup: 2, minMs: 5 },
     changedFiles: ["lib/x.ts"],
     impact: { flows: flows.map((f) => f.id), reason: {}, allFlows: false, why: "import graph", ran: flows.map((f) => f.id), skipped: [] },
     intent: null,
-    env: { node: "v24", platform: "darwin", arch: "arm64", cpus: 8, browser: "chromium 1" },
+    env: { node: "v24", platform: "darwin", arch: "arm64", cpus: 8, browser: "chromium 1", postgres: "17.2" },
     findings: classified,
     samples: {},
   };
@@ -57,6 +57,13 @@ describe("renderMarkdown", () => {
     expect(md).toContain("## PRWitness — ❌ FAIL");
     expect(md).toContain("| Metric | base A | base B | head |");
     expect(md).toContain("±");
+  });
+
+  it("names the Postgres version only when one was measured", () => {
+    expect(renderMarkdown(run([8, 1]))).toContain("PostgreSQL 17.2");
+    const noDb = run([8, 1]);
+    noDb.env.postgres = null;
+    expect(renderMarkdown(noDb)).not.toContain("PostgreSQL");
   });
 });
 

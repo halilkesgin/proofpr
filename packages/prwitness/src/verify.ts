@@ -46,6 +46,9 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
   let headBuild: number | null = null;
   let sqlUnavailable: string | null = null;
   let browserVersion = "not started (no flows ran)";
+  let postgresVersion: string | null = null;
+  let baseLock: string | null = null;
+  let headLock: string | null = null;
 
   if (flows.length) {
     const measurer = new Measurer(config.database?.adminUrl);
@@ -54,11 +57,14 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
       const pHead = await prepare(repo, config, "head", head);
       baseBuild = pBase.buildMs;
       headBuild = pHead.buildMs;
+      baseLock = pBase.lockHash;
+      headLock = pHead.lockHash;
       progress("starting servers: base A, base B, head");
       const [portA, portB, portH] = await Promise.all([startServer(pBase, config), startServer(pBase, config), startServer(pHead, config)]);
       await measurer.open();
       sqlUnavailable = measurer.sqlUnavailable;
       browserVersion = measurer.browserVersion;
+      postgresVersion = measurer.postgresVersion;
       const targets = {
         A: { port: portA, dbName: pBase.dbName },
         B: { port: portB, dbName: pBase.dbName },
@@ -95,13 +101,20 @@ export async function verify(repo: string, opts: VerifyOptions): Promise<RunReco
     id: new Date().toISOString().replace(/[:.]/g, "-"),
     createdAt: new Date().toISOString(),
     result: failed ? "fail" : "pass",
-    base: { label: base.label, sha: base.sha, buildMs: baseBuild },
-    head: { label: head.label, sha: head.sha, snapshot: head.snapshot, buildMs: headBuild },
+    base: { label: base.label, sha: base.sha, buildMs: baseBuild, lockHash: baseLock },
+    head: { label: head.label, sha: head.sha, snapshot: head.snapshot, buildMs: headBuild, lockHash: headLock },
     settings: { rounds, warmup: config.warmup, minMs: config.minMs },
     changedFiles: changed,
     impact: { ...impact, ran: flows.map((f) => f.id), skipped: config.flows.filter((f) => !selected.has(f.id)).map((f) => f.id) },
     intent: intent && { file: intent.file, change: intent.change, notes: intent.expect.flatMap((r) => ("note" in r ? [r.note] : [])) },
-    env: { node: process.version, platform: process.platform, arch: process.arch, cpus: cpus().length, browser: browserVersion },
+    env: {
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      cpus: cpus().length,
+      browser: browserVersion,
+      postgres: postgresVersion,
+    },
     findings: classified,
     samples,
   };

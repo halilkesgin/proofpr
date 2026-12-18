@@ -4,6 +4,10 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ## Unreleased
 
+### Added
+
+- Run records include each version's lockfile hash (`base.lockHash`, `head.lockHash`) and the PostgreSQL server version (`env.postgres`). The Markdown report footer names the PostgreSQL version.
+
 ## 0.1.0-alpha.1 — 2026-12-18
 
 First release published from GitHub Actions with npm Trusted Publishing.
