@@ -13,7 +13,7 @@ Open items (`- [ ]`) in the "Week", "Launch", "V1" and "V2" sections become GitH
 | Decisions and validation                                                | Dec 21–27, 2026  | Mostly done: name, domain, repo, license, contact decided. Interviews open |
 | Spike                                                                   | Dec 28 – Jan 10  | ✅ Done early (Dec 18). Technical pass condition met                      |
 | Local MVP: runner, probes, diff, impact, intent, report, skills, `init` | Jan 11 – Feb 14  | ✅ Working locally (Dec 18). 41 unit tests, 7 e2e checks                  |
-| Open-source repo setup: docs, CI, templates, rules                      | Feb 15–21        | ✅ Files ready. Repo not yet created on GitHub                            |
+| Open-source repo setup: docs, CI, templates, rules                      | Feb 15–21        | ✅ Public on GitHub, CI green, main protected                             |
 | Launch prep and npm release                                             | by ~Feb 23, 2027 | Open                                                                      |
 | V1: teams                                                               | Mar – Apr 2027   | Open                                                                      |
 | V2: expansion                                                           | May 2027 onwards | Open                                                                      |
@@ -73,8 +73,8 @@ Still open from the MVP plan:
 
 ## Launch — target ~February 23, 2027
 
-- [ ] Create the GitHub repository and run `scripts/github-setup.sh`.
-- [ ] Watch the first CI runs on GitHub; tune the e2e rounds and timeouts for runner noise.
+- [x] Create the GitHub repository (public: https://github.com/halilkesgin/proofpr) and run `scripts/github-setup.sh`.
+- [x] First CI run on GitHub (Dec 18, 2026): `check` on Node 22 and 24 and all 7 e2e checks passed with 10 rounds, no tuning needed.
 - [ ] Set up Changesets, tsdown bundling and npm Trusted Publishing; publish `0.1.0`.
 - [ ] Verify `npx proofpr init` in a clean Next.js project from npm.
 - [ ] 60-second demo video: an agent adds a feature, an N+1 slips in, ProofPR catches it, the agent fixes it.

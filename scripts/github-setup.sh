@@ -106,7 +106,7 @@ while IFS= read -r line; do
   [[ "$line" =~ ^-\ \[\ \]\ (.+)$ ]] || continue
   [ -n "$milestone_for" ] || continue
   body="${BASH_REMATCH[1]}"
-  title="$(sed -E 's/[`*]//g; s/\[([^]]*)\]\([^)]*\)/\1/g' <<<"$body" | cut -c1-90)"
+  title="$(sed -E 's/[`*]//g; s/\[([^]]*)\]\([^)]*\)/\1/g; s/\.$//' <<<"$body" | cut -c1-90)"
   if grep -qxF "$title" <<<"$existing_titles"; then
     echo "issue exists: $title"
     continue
