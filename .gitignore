@@ -8,8 +8,8 @@ coverage/
 # Local dev Postgres and generated example repos
 .dev/
 
-# ProofPR run records
-.proofpr/runs/
+# PRWitness run records
+.prwitness/runs/
 
 .env
 .env.*

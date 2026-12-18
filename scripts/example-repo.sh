@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Create a git repo from examples/events-app with one branch per scenario, ready for `proofpr verify`.
+# Create a git repo from examples/events-app with one branch per scenario, ready for `prwitness verify`.
 #
 #   scripts/example-repo.sh [dest]        (default: .dev/events-app)
 #
 # Branches:
 #   main            the clean app
-#   n-plus-one      one query per event + a 150 ms delay (ProofPR should flag both)
+#   n-plus-one      one query per event + a 150 ms delay (PRWitness should flag both)
 #   protected-flow  slows down event-detail, which the example intent protects
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/examples/events-app"
 DEST="${1:-$ROOT/.dev/events-app}"
-CLI="$ROOT/packages/proofpr/dist/cli.js"
+CLI="$ROOT/packages/prwitness/dist/cli.js"
 
 [ -f "$CLI" ] || { echo "build the CLI first: npm run build" >&2; exit 1; }
 rm -rf "$DEST"
@@ -19,7 +19,7 @@ mkdir -p "$DEST"
 cp -R "$SRC/." "$DEST/"
 rm -rf "$DEST/scenarios" "$DEST/node_modules" "$DEST/.next"
 
-export GIT_AUTHOR_NAME="ProofPR example" GIT_AUTHOR_EMAIL="example@localhost"
+export GIT_AUTHOR_NAME="PRWitness example" GIT_AUTHOR_EMAIL="example@localhost"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 cd "$DEST"
 git init -q -b main

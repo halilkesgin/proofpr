@@ -16,10 +16,10 @@ export function saveRun(repo: string, run: RunRecord): string {
   writeFileSync(file, json);
   writeFileSync(join(dir, "latest.json"), json);
 
-  // A compact summary travels with the commit in git notes (refs/notes/proofpr). Snapshots are dangling commits, so skip them.
+  // A compact summary travels with the commit in git notes (refs/notes/prwitness). Snapshots are dangling commits, so skip them.
   if (!run.head.snapshot) {
     const summary = {
-      schema: "proofpr/note@1",
+      schema: "prwitness/note@1",
       result: run.result,
       base: run.base.sha,
       flows: run.impact.ran,
@@ -39,9 +39,9 @@ export function saveRun(repo: string, run: RunRecord): string {
 
 export function loadRun(repo: string, file?: string): RunRecord {
   const path = file ?? join(repo, RUNS_DIR, "latest.json");
-  if (!existsSync(path)) throw new UserError("no ProofPR run found. Run: proofpr verify");
+  if (!existsSync(path)) throw new UserError("no PRWitness run found. Run: prwitness verify");
   const run = JSON.parse(readFileSync(path, "utf8")) as RunRecord;
-  if (run.schema !== RUN_SCHEMA) throw new UserError(`${path} was written by an incompatible ProofPR version (${run.schema})`);
+  if (run.schema !== RUN_SCHEMA) throw new UserError(`${path} was written by an incompatible PRWitness version (${run.schema})`);
   return run;
 }
 

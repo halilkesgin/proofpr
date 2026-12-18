@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test: build the CLI, create the example repo, and check that ProofPR
+# End-to-end test: build the CLI, create the example repo, and check that PRWitness
 #   - passes when nothing changed,
 #   - catches the N+1 query and the delay,
 #   - flags a change to a flow the intent protects.
@@ -7,11 +7,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$ROOT/.dev/e2e-events-app"
-CLI="node $ROOT/packages/proofpr/dist/cli.js"
-ROUNDS="${PROOFPR_E2E_ROUNDS:-10}"
+CLI="node $ROOT/packages/prwitness/dist/cli.js"
+ROUNDS="${PRWITNESS_E2E_ROUNDS:-10}"
 failures=0
 
-expect() { # expect <name> <expected exit> <grep pattern> -- <proofpr args...>
+expect() { # expect <name> <expected exit> <grep pattern> -- <prwitness args...>
   local name="$1" want="$2" pattern="$3"; shift 4
   local out code=0
   out="$(cd "$REPO" && $CLI "$@" 2>&1)" || code=$?
@@ -26,11 +26,11 @@ expect() { # expect <name> <expected exit> <grep pattern> -- <proofpr args...>
 
 "$ROOT/scripts/example-repo.sh" "$REPO" >/dev/null
 
-expect "no change passes"            0 '^proofpr: PASS'                                   -- verify --head main --all-flows --rounds "$ROUNDS"
+expect "no change passes"            0 '^prwitness: PASS'                                   -- verify --head main --all-flows --rounds "$ROUNDS"
 expect "impact maps lib/events.ts"   0 'flows: events, event-detail'                      -- impact --head n-plus-one
 expect "N+1 and delay are caught"    1 'events sql_queries \+50.*venues'                  -- verify --head n-plus-one --rounds "$ROUNDS"
 expect "report reprints last run"     0 'events ready_ms \+1[0-9]{2}'                      -- report --format agent
-expect "protected flow contradicts"  1 'event-detail ready_ms .* contradicts'             -- verify --head protected-flow --intent .proofpr/intents/events-pagination.yaml --rounds "$ROUNDS"
+expect "protected flow contradicts"  1 'event-detail ready_ms .* contradicts'             -- verify --head protected-flow --intent .prwitness/intents/events-pagination.yaml --rounds "$ROUNDS"
 expect "show explains a finding"     0 'sqlAdded'                                         -- show F3
 expect "bad intent is a setup error" 2 'Unrecognized key'                                 -- verify --intent package.json
 

@@ -1,5 +1,5 @@
 {
-  "name": "proofpr",
+  "name": "prwitness",
   "version": "0.1.0-alpha.0",
   "description": "Verify AI-written pull requests: run base and head, diff real behavior, check it against intent.",
   "license": "Apache-2.0",
@@ -15,18 +15,18 @@
     "claude-code",
     "codex"
   ],
-  "homepage": "https://github.com/halilkesgin/proofpr#readme",
+  "homepage": "https://github.com/halilkesgin/prwitness#readme",
   "bugs": {
-    "url": "https://github.com/halilkesgin/proofpr/issues"
+    "url": "https://github.com/halilkesgin/prwitness/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/halilkesgin/proofpr.git",
-    "directory": "packages/proofpr"
+    "url": "git+https://github.com/halilkesgin/prwitness.git",
+    "directory": "packages/prwitness"
   },
   "type": "module",
   "bin": {
-    "proofpr": "dist/cli.js"
+    "prwitness": "dist/cli.js"
   },
   "files": [
     "dist",

@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { isNode, LineCounter, parseDocument } from "yaml";
 import { z } from "zod";
 
-export const CONFIG_DIR = ".proofpr";
+export const CONFIG_DIR = ".prwitness";
 export const CONFIG_FILE = join(CONFIG_DIR, "config.yaml");
 
 export class UserError extends Error {}
@@ -52,11 +52,11 @@ export type Config = {
   minMs: number;
 };
 
-export const DEFAULT_READY = '[data-proofpr-ready="true"]';
+export const DEFAULT_READY = '[data-prwitness-ready="true"]';
 
 export function loadConfig(repo: string): Config {
   const file = join(repo, CONFIG_FILE);
-  if (!existsSync(file)) throw new UserError(`${CONFIG_FILE} not found. Run: proofpr init`);
+  if (!existsSync(file)) throw new UserError(`${CONFIG_FILE} not found. Run: prwitness init`);
   const raw = parseYaml(file, ConfigSchema, repo);
   return {
     defaultBase: raw.default_base ?? "main",

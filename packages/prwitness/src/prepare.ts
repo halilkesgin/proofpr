@@ -25,7 +25,7 @@ const LOCKFILES = ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock
 /** Worktrees live outside the repo so the app's own tooling (tsc, bundlers, watchers) never sees them. */
 export function workRoot(repo: string): string {
   const id = createHash("sha256").update(repo).digest("hex").slice(0, 8);
-  return join(process.env.PROOFPR_CACHE_DIR ?? join(homedir(), ".cache", "proofpr"), `${basename(repo)}-${id}`);
+  return join(process.env.PRWITNESS_CACHE_DIR ?? join(homedir(), ".cache", "prwitness"), `${basename(repo)}-${id}`);
 }
 
 export async function prepare(repo: string, config: Config, role: "base" | "head", revision: Revision): Promise<Prepared> {
@@ -41,7 +41,7 @@ export async function prepare(repo: string, config: Config, role: "base" | "head
   const env: NodeJS.ProcessEnv = { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ...config.app.env };
   let dbName: string | undefined;
   if (config.database) {
-    dbName = `proofpr_${role}_${createHash("sha256").update(repo).digest("hex").slice(0, 6)}`;
+    dbName = `prwitness_${role}_${createHash("sha256").update(repo).digest("hex").slice(0, 6)}`;
     env[config.database.urlEnv] = withDatabase(config.database.adminUrl, dbName);
   }
 

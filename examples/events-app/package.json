@@ -1,5 +1,5 @@
 {
-  "name": "proofpr-demo-events",
+  "name": "prwitness-demo-events",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -18,5 +18,5 @@
     "@types/react": "19.3.4",
     "typescript": "7.1.2"
   },
-  "description": "Example app for ProofPR: a Next.js + Postgres events list with scenario patches."
+  "description": "Example app for PRWitness: a Next.js + Postgres events list with scenario patches."
 }

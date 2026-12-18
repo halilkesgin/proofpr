@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-<!-- Commands you ran and what you saw. For detection changes, paste the `proofpr verify --format agent` output. -->
+<!-- Commands you ran and what you saw. For detection changes, paste the `prwitness verify --format agent` output. -->
 
 - [ ] `npm run check` passes
 - [ ] `npm run e2e` passes (needed if you touched the runner, probes, analysis or report)

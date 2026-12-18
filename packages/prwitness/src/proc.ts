@@ -84,5 +84,5 @@ export function tail(text: string, lines: number): string {
 
 /** Progress for humans only. When an agent runs us (no TTY), stay quiet to save tokens. */
 export function progress(message: string): void {
-  if (process.stderr.isTTY || process.env.PROOFPR_VERBOSE) process.stderr.write(`· ${message}\n`);
+  if (process.stderr.isTTY || process.env.PRWITNESS_VERBOSE) process.stderr.write(`· ${message}\n`);
 }

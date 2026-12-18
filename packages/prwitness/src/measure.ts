@@ -16,10 +16,10 @@ export type Sample = {
 export type Target = { port: number; dbName?: string };
 
 const READY_SCRIPT = (selector: string) => `
-  window.__proofprReady = null;
+  window.__prwitnessReady = null;
   const check = () => document.querySelector(${JSON.stringify(selector)});
   new MutationObserver((_, obs) => {
-    if (window.__proofprReady === null && check()) { window.__proofprReady = performance.now(); obs.disconnect(); }
+    if (window.__prwitnessReady === null && check()) { window.__prwitnessReady = performance.now(); obs.disconnect(); }
   }).observe(document, { childList: true, subtree: true, attributes: true });
 `;
 
@@ -90,12 +90,12 @@ export class Measurer {
         sample.status = "http-error";
         sample.detail = `HTTP ${res.status()}`;
       }
-      await page.waitForFunction(() => (window as unknown as { __proofprReady: number | null }).__proofprReady !== null, null, {
+      await page.waitForFunction(() => (window as unknown as { __prwitnessReady: number | null }).__prwitnessReady !== null, null, {
         timeout: 20_000,
       });
       await page.waitForLoadState("load");
       const timing = await page.evaluate(() => ({
-        ready: (window as unknown as { __proofprReady: number }).__proofprReady,
+        ready: (window as unknown as { __prwitnessReady: number }).__prwitnessReady,
         ttfb: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.responseStart ?? null,
       }));
       sample.readyMs = timing.ready;

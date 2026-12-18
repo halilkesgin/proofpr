@@ -1,22 +1,22 @@
-# ProofPR
+# PRWitness
 
-**Your agent wrote the code. ProofPR shows what it actually changed.**
+**Your agent wrote the code. PRWitness shows what it actually changed.**
 
-[![CI](https://github.com/halilkesgin/proofpr/actions/workflows/ci.yml/badge.svg)](https://github.com/halilkesgin/proofpr/actions/workflows/ci.yml)
+[![CI](https://github.com/halilkesgin/prwitness/actions/workflows/ci.yml/badge.svg)](https://github.com/halilkesgin/prwitness/actions/workflows/ci.yml)
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-ProofPR runs your app's **base** and **head** versions side by side, visits the pages a change can affect, and reports what changed in **real behavior**: page time, SQL queries, network requests and errors. It then checks those changes against what the change was **meant** to do.
+PRWitness runs your app's **base** and **head** versions side by side, visits the pages a change can affect, and reports what changed in **real behavior**: page time, SQL queries, network requests and errors. It then checks those changes against what the change was **meant** to do.
 
-Reviewers read code but rarely run it. Coding agents say "tests pass", sometimes after editing the tests. ProofPR gives both a short, evidence-backed answer to _"what did this change actually do?"_
+Reviewers read code but rarely run it. Coding agents say "tests pass", sometimes after editing the tests. PRWitness gives both a short, evidence-backed answer to _"what did this change actually do?"_
 
 ```text
-$ proofpr verify --base main --format agent
-proofpr: FAIL · base main@f7a8bf7 vs head working tree@59a72fd · 2/3 flows (events, event-detail) · 15 rounds
+$ prwitness verify --base main --format agent
+prwitness: FAIL · base main@f7a8bf7 vs head working tree@59a72fd · 2/3 flows (events, event-detail) · 15 rounds
 F1 ⚠ events ready_ms +156 ms (8.6 → 164, noise ±5.0) · unexpected
 F2 ⚠ events sql_queries +50 (1 → 51, noise ±0.5) more: 50× select name, city from venues where id = $1 · unexpected
 ✅ 9 metrics unchanged
-details: proofpr show F1 · full report: proofpr report --format md
+details: prwitness show F1 · full report: prwitness report --format md
 ```
 
 > **Status:** pre-release. It works end to end on Next.js App Router apps with Postgres. Not on npm yet. Run it from source (below).
@@ -41,7 +41,7 @@ details: proofpr show F1 · full report: proofpr report --format md
 3. **Measure.** Three servers: base A, base B and head. Rounds rotate between them. Each visit uses a fresh browser and records time until the `ready` selector appears, TTFB, SQL queries (`pg_stat_statements`), requests and console errors.
 4. **Decide.** The base A vs. base B difference is the **noise band**. A change is reported only when it's bigger than the band _and_ statistically significant (Mann–Whitney, p < 0.01).
 5. **Match.** With an [intent](#intents), each change becomes _expected_, _unexpected_, _contradicts_ or _missing_. Edited test assertions are flagged for review.
-6. **Report.** A short summary for agents, a Markdown report for humans, raw samples in `.proofpr/runs/`, and a summary in `git notes` (`refs/notes/proofpr`).
+6. **Report.** A short summary for agents, a Markdown report for humans, raw samples in `.prwitness/runs/`, and a summary in `git notes` (`refs/notes/prwitness`).
 
 No server, no account, no API key. Everything runs on your machine or in your CI.
 
@@ -50,7 +50,7 @@ No server, no account, no API key. Everything runs on your machine or in your CI
 Try it on the bundled example app. You need Node.js 22+, git, and PostgreSQL 14+ binaries (`brew install postgresql@17` on macOS).
 
 ```bash
-git clone https://github.com/halilkesgin/proofpr.git && cd proofpr
+git clone https://github.com/halilkesgin/prwitness.git && cd prwitness
 npm install
 npx playwright install chromium
 
@@ -58,15 +58,15 @@ npm run db:start      # local Postgres on :54329 with pg_stat_statements, data i
 npm run example       # builds the CLI and creates .dev/events-app with scenario branches
 
 cd .dev/events-app
-alias proofpr="node $(pwd)/../../packages/proofpr/dist/cli.js"
+alias prwitness="node $(pwd)/../../packages/prwitness/dist/cli.js"
 
-proofpr impact --head n-plus-one     # which flows does this branch affect?
-proofpr verify --head n-plus-one     # catches the N+1 query and the delay
-proofpr show F3                      # evidence for one finding
-proofpr verify --head protected-flow --intent .proofpr/intents/events-pagination.yaml
+prwitness impact --head n-plus-one     # which flows does this branch affect?
+prwitness verify --head n-plus-one     # catches the N+1 query and the delay
+prwitness show F3                      # evidence for one finding
+prwitness verify --head protected-flow --intent .prwitness/intents/events-pagination.yaml
 ```
 
-Or make your own change in `.dev/events-app` and run `proofpr verify`. Without `--head`, ProofPR measures your **working tree**, uncommitted changes included, without touching your index or branch.
+Or make your own change in `.dev/events-app` and run `prwitness verify`. Without `--head`, PRWitness measures your **working tree**, uncommitted changes included, without touching your index or branch.
 
 ## Using it in your app
 
@@ -74,18 +74,18 @@ Requirements today: a Next.js App Router app, `npm`/`pnpm`/`yarn`/`bun`, and (fo
 
 ```bash
 cd your-app
-node /path/to/proofpr/packages/proofpr/dist/cli.js init
+node /path/to/prwitness/packages/prwitness/dist/cli.js init
 ```
 
-`init` writes `.proofpr/config.yaml`, adds `.proofpr/runs/` to `.gitignore`, and installs the agent skills. Then:
+`init` writes `.prwitness/config.yaml`, adds `.prwitness/runs/` to `.gitignore`, and installs the agent skills. Then:
 
 1. Point `database.admin_url` at your local Postgres and set `database.seed` so both versions start with the same data.
-2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-proofpr-ready="true"` to the element.
-3. Run `proofpr verify`.
+2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-prwitness-ready="true"` to the element.
+3. Run `prwitness verify`.
 
 ## Configuration
 
-`.proofpr/config.yaml`:
+`.prwitness/config.yaml`:
 
 ```yaml
 version: 1
@@ -101,13 +101,13 @@ app:
 database:                            # optional; without it SQL is reported as N/A
   kind: postgres
   admin_url: postgres://postgres@localhost:5432/postgres
-  url_env: DATABASE_URL              # ProofPR sets this to each version's own database
+  url_env: DATABASE_URL              # PRWitness sets this to each version's own database
   seed: npm run seed
 
 flows:
   - id: events
     path: /events
-    ready: '[data-proofpr-ready="true"]'
+    ready: '[data-prwitness-ready="true"]'
   - id: event-detail
     path: /events/1
     entry: [app/events/[id]/page.tsx]   # optional: override impact analysis
@@ -120,14 +120,14 @@ thresholds:
   min_ms: 5                          # smallest time change worth reporting
 ```
 
-Errors point at the line: `.proofpr/config.yaml:3 app: Unrecognized key: "buld"`.
+Errors point at the line: `.prwitness/config.yaml:3 app: Unrecognized key: "buld"`.
 
 ## Intents
 
-An intent says what a change should and shouldn't do. Agents write it before coding (see the `proofpr-intent` skill) and a human confirms it.
+An intent says what a change should and shouldn't do. Agents write it before coding (see the `prwitness-intent` skill) and a human confirms it.
 
 ```yaml
-# .proofpr/intents/events-pagination.yaml
+# .prwitness/intents/events-pagination.yaml
 change: Show the first 20 events instead of 50
 expect:
   - flow: events
@@ -154,27 +154,27 @@ must_not_change:
 
 | Command                                                                                                                        | What it does                                               |
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `proofpr init [--force]`                                                                                                       | Create the config and install agent skills                 |
-| `proofpr verify [--base ref] [--head ref] [--intent file] [--flows a,b] [--all-flows] [--rounds n] [--format agent\|md\|json]` | Measure and report. Exit 0 pass, 1 findings, 2 setup error |
-| `proofpr show <id> [--lines n]`                                                                                                | Evidence for one finding of the last run                   |
-| `proofpr report [--format md\|agent\|json]`                                                                                    | Print the last run again                                   |
-| `proofpr impact [--base ref] [--head ref]`                                                                                     | Which flows a change affects, without running anything     |
-| `proofpr intent check <file>`                                                                                                  | Validate an intent file                                    |
+| `prwitness init [--force]`                                                                                                       | Create the config and install agent skills                 |
+| `prwitness verify [--base ref] [--head ref] [--intent file] [--flows a,b] [--all-flows] [--rounds n] [--format agent\|md\|json]` | Measure and report. Exit 0 pass, 1 findings, 2 setup error |
+| `prwitness show <id> [--lines n]`                                                                                                | Evidence for one finding of the last run                   |
+| `prwitness report [--format md\|agent\|json]`                                                                                    | Print the last run again                                   |
+| `prwitness impact [--base ref] [--head ref]`                                                                                     | Which flows a change affects, without running anything     |
+| `prwitness intent check <file>`                                                                                                  | Validate an intent file                                    |
 
-Progress messages appear only in an interactive terminal. Set `PROOFPR_VERBOSE=1` to force them and `PROOFPR_DEBUG=1` for stack traces. Worktrees and build caches live in `~/.cache/proofpr` (`PROOFPR_CACHE_DIR` to change).
+Progress messages appear only in an interactive terminal. Set `PRWITNESS_VERBOSE=1` to force them and `PRWITNESS_DEBUG=1` for stack traces. Worktrees and build caches live in `~/.cache/prwitness` (`PRWITNESS_CACHE_DIR` to change).
 
 ## Coding agents
 
-`proofpr init` installs two skills in the [Agent Skills](https://agentskills.io/specification) format:
+`prwitness init` installs two skills in the [Agent Skills](https://agentskills.io/specification) format:
 
 | Skill            | Purpose                                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------- |
-| `proofpr-verify` | Run `verify`, read findings, fix causes, verify again. Never edit tests to hide findings |
-| `proofpr-intent` | Write and confirm an intent before coding                                                |
+| `prwitness-verify` | Run `verify`, read findings, fix causes, verify again. Never edit tests to hide findings |
+| `prwitness-intent` | Write and confirm an intent before coding                                                |
 
 They go to `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and other clients). If your repo has an `AGENTS.md`, `init` appends a short section for agents without skill support.
 
-The output is built for small context windows. A passing run is two lines. A failing run is one line per finding, and raw evidence stays on disk until an agent asks for it with `proofpr show <id>`.
+The output is built for small context windows. A passing run is two lines. A failing run is one line per finding, and raw evidence stays on disk until an agent asks for it with `prwitness show <id>`.
 
 ## What it is not
 
@@ -203,4 +203,4 @@ Contributions are welcome. Every change, including the maintainers' own, goes th
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright 2026 The ProofPR Authors.
+[Apache License 2.0](LICENSE). Copyright 2026 The PRWitness Authors.

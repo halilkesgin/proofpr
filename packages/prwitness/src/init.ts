@@ -7,7 +7,7 @@ import { ensureIgnored, RUNS_DIR } from "./store.js";
 
 const SKILLS_SRC = fileURLToPath(new URL("../skills", import.meta.url));
 const AGENT_SKILL_DIRS = [".claude/skills", ".agents/skills"]; // Claude Code; Codex and other Agent Skills clients
-const AGENTS_MARKER = "<!-- proofpr -->";
+const AGENTS_MARKER = "<!-- prwitness -->";
 
 export type InitResult = { written: string[]; skipped: string[]; notes: string[] };
 
@@ -16,7 +16,7 @@ export function init(repo: string, opts: { force?: boolean }): InitResult {
   const skipped: string[] = [];
   const notes: string[] = [];
   const pkgFile = join(repo, "package.json");
-  if (!existsSync(pkgFile)) throw new UserError("no package.json here. ProofPR currently supports Node.js web apps (Next.js first).");
+  if (!existsSync(pkgFile)) throw new UserError("no package.json here. PRWitness currently supports Node.js web apps (Next.js first).");
   const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as {
     scripts?: Record<string, string>;
     dependencies?: Record<string, string>;
@@ -47,7 +47,7 @@ export function init(repo: string, opts: { force?: boolean }): InitResult {
         continue;
       }
       mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, readFileSync(src, "utf8").replaceAll("{{PROOFPR}}", command).replaceAll("{{BASE}}", base));
+      writeFileSync(dest, readFileSync(src, "utf8").replaceAll("{{PRWITNESS}}", command).replaceAll("{{BASE}}", base));
       written.push(relative(repo, dest));
     }
   }
@@ -83,16 +83,16 @@ function configYaml(
   const flows = isNext ? discoverNextFlows(repo) : [];
   if (!flows.length) {
     flows.push({ id: "home", path: "/", ready: "body" });
-    notes.push("No pages discovered. Edit flows in .proofpr/config.yaml.");
+    notes.push("No pages discovered. Edit flows in .prwitness/config.yaml.");
   }
   if (flows.some((f) => f.ready !== DEFAULT_READY)) {
     notes.push(
-      `Set each flow's 'ready' selector to something that appears only when real content is visible, or add data-proofpr-ready="true" to it.`,
+      `Set each flow's 'ready' selector to something that appears only when real content is visible, or add data-prwitness-ready="true" to it.`,
     );
   }
 
   const lines = [
-    "# ProofPR configuration. See the Configuration section of the ProofPR README.",
+    "# PRWitness configuration. See the Configuration section of the PRWitness README.",
     "version: 1",
     `default_base: ${base}`,
     "",
@@ -114,7 +114,7 @@ function configYaml(
       `  ${scripts.seed ? `seed: ${run("seed")}` : "# seed: npm run seed"}`,
       "",
     );
-    notes.push("Check database.admin_url in .proofpr/config.yaml points at a local Postgres you can create databases on.");
+    notes.push("Check database.admin_url in .prwitness/config.yaml points at a local Postgres you can create databases on.");
   }
   lines.push("# A flow is one page visit, measured until the 'ready' selector appears.", "flows:");
   for (const f of flows) lines.push(`  - id: ${f.id}`, `    path: ${f.path}`, `    ready: '${f.ready}'`);
@@ -149,7 +149,7 @@ function discoverNextFlows(repo: string): Array<{ id: string; path: string; read
                 .replace(/[^a-z0-9-]/g, "-")
             : "home",
           path,
-          ready: source.includes("data-proofpr-ready") ? DEFAULT_READY : "main",
+          ready: source.includes("data-prwitness-ready") ? DEFAULT_READY : "main",
         });
       }
     };
@@ -184,9 +184,9 @@ function defaultBranch(repo: string): string {
   }
 }
 
-/** How agents should call us: `npx proofpr` when installed as a package, otherwise the absolute path of this build. */
+/** How agents should call us: `npx prwitness` when installed as a package, otherwise the absolute path of this build. */
 function invocation(): string {
   const script = process.argv[1] ?? "";
-  if (script.includes(`${sep}node_modules${sep}`)) return "npx proofpr";
+  if (script.includes(`${sep}node_modules${sep}`)) return "npx prwitness";
   return `node ${JSON.stringify(fileURLToPath(new URL("./cli.js", import.meta.url))).slice(1, -1)}`;
 }

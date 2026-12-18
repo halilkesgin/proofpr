@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { UserError } from "./config.js";
 
 const IDENTITY = {
-  GIT_AUTHOR_NAME: "proofpr",
-  GIT_AUTHOR_EMAIL: "proofpr@localhost",
-  GIT_COMMITTER_NAME: "proofpr",
-  GIT_COMMITTER_EMAIL: "proofpr@localhost",
+  GIT_AUTHOR_NAME: "prwitness",
+  GIT_AUTHOR_EMAIL: "prwitness@localhost",
+  GIT_COMMITTER_NAME: "prwitness",
+  GIT_COMMITTER_EMAIL: "prwitness@localhost",
 };
 
 export function git(cwd: string, args: string[], env?: NodeJS.ProcessEnv): string {
@@ -45,14 +45,14 @@ export type Revision = { label: string; sha: string; snapshot: boolean };
  */
 export function snapshotWorkingTree(repo: string): Revision {
   const head = resolveRef(repo, "HEAD");
-  const dir = mkdtempSync(join(tmpdir(), "proofpr-index-"));
+  const dir = mkdtempSync(join(tmpdir(), "prwitness-index-"));
   try {
     const env = { ...process.env, ...IDENTITY, GIT_INDEX_FILE: join(dir, "index") };
     git(repo, ["read-tree", "HEAD"], env);
     git(repo, ["add", "-A"], env);
     const tree = git(repo, ["write-tree"], env);
     if (tree === git(repo, ["rev-parse", "HEAD^{tree}"])) return { label: "HEAD", sha: head, snapshot: false };
-    const sha = git(repo, ["commit-tree", tree, "-p", head, "-m", "proofpr: working tree snapshot"], env);
+    const sha = git(repo, ["commit-tree", tree, "-p", head, "-m", "prwitness: working tree snapshot"], env);
     return { label: "working tree", sha, snapshot: true };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -90,7 +90,7 @@ export function checkoutWorktree(repo: string, dir: string, sha: string): void {
 }
 
 export function addNote(repo: string, sha: string, message: string): void {
-  git(repo, ["notes", "--ref=proofpr", "add", "-f", "-m", message, sha], { ...process.env, ...IDENTITY });
+  git(repo, ["notes", "--ref=prwitness", "add", "-f", "-m", message, sha], { ...process.env, ...IDENTITY });
 }
 
 export function shortSha(sha: string): string {

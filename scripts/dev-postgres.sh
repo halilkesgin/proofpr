@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local Postgres for developing ProofPR and running the examples.
+# Local Postgres for developing PRWitness and running the examples.
 # Data lives in .dev/postgres (git-ignored), port 54329, with pg_stat_statements loaded.
 # It never touches any other Postgres on the machine.
 #
@@ -9,7 +9,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/.dev/postgres"
-PORT="${PROOFPR_DEV_PG_PORT:-54329}"
+PORT="${PRWITNESS_DEV_PG_PORT:-54329}"
 
 case "${1:-}" in
   start)
@@ -17,14 +17,14 @@ case "${1:-}" in
       mkdir -p "$DIR"
       initdb -D "$DIR" -U postgres --auth=trust >/dev/null
       cat >> "$DIR/postgresql.conf" <<CONF
-port = $PORT
 listen_addresses = 'localhost'
-unix_socket_directories = '$DIR'
 shared_preload_libraries = 'pg_stat_statements'
 pg_stat_statements.track = all
 CONF
     fi
-    pg_ctl -D "$DIR" -l "$DIR/server.log" -w status >/dev/null 2>&1 || pg_ctl -D "$DIR" -l "$DIR/server.log" -w start >/dev/null
+    # The socket directory is passed at start (not stored in postgresql.conf) so the repo folder can be moved.
+    pg_ctl -D "$DIR" -l "$DIR/server.log" -w status >/dev/null 2>&1 ||
+      pg_ctl -D "$DIR" -l "$DIR/server.log" -o "-c unix_socket_directories='$DIR' -c port=$PORT" -w start >/dev/null
     echo "postgres://postgres@localhost:$PORT/postgres"
     ;;
   stop) pg_ctl -D "$DIR" -w stop >/dev/null && echo "stopped" ;;
