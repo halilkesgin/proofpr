@@ -26,4 +26,5 @@ Instructions for coding agents working **on the PRWitness repository**. (For usi
 - Add or update tests with every behavior change. Add a scenario patch under `examples/events-app/scenarios/` and an expectation in `scripts/e2e.sh` for new detections.
 - Update `README.md` for user-facing changes and `CHANGELOG.md` under "Unreleased".
 - Don't commit generated files (`dist/`, `.dev/`, `.prwitness/runs/`).
+- Never delete and regenerate `package-lock.json`. Change dependencies with `npm install <pkg>@<version>`. Regenerating on one OS drops other platforms' optional binaries (TypeScript 7, Next.js SWC) and breaks CI on Linux.
 - Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Commits and PR titles: Conventional Commits.
