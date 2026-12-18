@@ -19,6 +19,19 @@ describe("loadConfig", () => {
     const { dir } = makeRepo({ ".prwitness/config.yaml": "version: 1\napp:\n  buld: x\nflows:\n  - id: home\n    path: /\n" });
     expect(() => loadConfig(dir)).toThrow(/config\.yaml:3 app: Unrecognized key: "buld"/);
   });
+  const withFlow = (flow: string) => {
+    const { dir } = makeRepo({ ".prwitness/config.yaml": `version: 1\napp: {}\nflows:\n${flow}` });
+    return loadConfig(dir);
+  };
+  it("defaults a navigation's link and prefetch", () => {
+    const [flow] = withFlow("  - id: nav\n    path: /events\n    visit: navigate\n    from: /\n").flows;
+    expect(flow).toMatchObject({ visit: "navigate", from: "/", link: 'a[href="/events"]', prefetch: true });
+    expect(withFlow("  - id: home\n    path: /\n").flows[0]?.visit).toBe("first");
+  });
+  it("needs 'from' for a navigation and rejects it elsewhere", () => {
+    expect(() => withFlow("  - id: nav\n    path: /events\n    visit: navigate\n")).toThrow(/needs 'from'/);
+    expect(() => withFlow("  - id: home\n    path: /\n    prefetch: false\n")).toThrow(/'prefetch' only applies to visit: navigate/);
+  });
 });
 
 describe("loadIntent", () => {

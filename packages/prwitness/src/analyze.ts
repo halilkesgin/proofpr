@@ -67,6 +67,18 @@ export function analyzeFlow(flow: Flow, s: FlowSamples, minMs: number, sqlUnavai
       ok(arm)
         .map(def.value)
         .filter((v): v is number => typeof v === "number");
+    if (flow.visit === "navigate" && (def.metric === "ttfb_ms" || def.metric === "hydration_ms")) {
+      findings.push({
+        kind: "metric",
+        flow: flow.id,
+        metric: def.metric,
+        unit: def.unit,
+        changed: false,
+        verdict: "n/a",
+        note: "not measured for in-app navigation",
+      });
+      continue;
+    }
     if (def.metric === "hydration_ms" && ok("H").length && !(["A", "B", "H"] as Arm[]).some((arm) => values(arm).length)) {
       findings.push({
         kind: "metric",

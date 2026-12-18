@@ -26,6 +26,13 @@ flows:
   - id: home
     path: /
     ready: 'a[href="/events"]'
+  - id: events-repeat # second visit in the same browser: caches are warm
+    path: /events
+    visit: repeat
+  - id: home-to-events # click the Events link on the home page, timed from the click
+    path: /events
+    visit: navigate
+    from: /
 
 runs:
   rounds: 15

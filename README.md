@@ -113,6 +113,15 @@ flows:
   - id: event-detail
     path: /events/1
     entry: [app/events/[id]/page.tsx]   # optional: override impact analysis
+  - id: events-repeat
+    path: /events
+    visit: repeat                      # first (default) | repeat: second load, warm caches | navigate
+  - id: home-to-events
+    path: /events
+    visit: navigate                    # load `from`, click the link, time from the click
+    from: /
+    link: 'a[href="/events"]'          # default: a link to `path`
+    prefetch: false                    # default true; false blocks Next.js router prefetches
 
 runs:
   rounds: 15                         # measured rounds per arm
@@ -197,7 +206,8 @@ The output is built for small context windows. A passing run is two lines. A fai
 ## Limitations
 
 - Next.js App Router only, for now. Other frameworks work if you set `flows[].entry`, but impact analysis is Next.js-aware.
-- Flows are single page visits (first visit, fresh browser). Clicks, logins and repeat visits are on the [roadmap](docs/roadmap.md).
+- Flows are a first visit, a repeat visit or one link click. Multi-step flows (forms, logins) are on the [roadmap](docs/roadmap.md).
+- In-app navigations have no TTFB or hydration, so those metrics are N/A for `visit: navigate`.
 - SQL counting needs Postgres with `pg_stat_statements`.
 - `hydration_ms` (visible → interactive) needs React; on other pages it is N/A. It is timed from React's commit, not from event handlers.
 - Results depend on the machine. CI runners are noisier than laptops; the noise band adapts, but small changes may go undetected. On a laptop, 5 ms server delays were caught 5 out of 5 times with no false positives in 10 runs ([detection limit](docs/detection-limit.md)).
