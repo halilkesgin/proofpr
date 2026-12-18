@@ -56,7 +56,7 @@ jobs:
           PRWITNESS_E2E_ROUNDS: "10"
       - name: Upload run records
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prwitness-runs
           path: .dev/e2e-events-app/.prwitness/runs/
