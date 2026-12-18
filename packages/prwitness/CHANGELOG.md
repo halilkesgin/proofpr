@@ -2,6 +2,26 @@
 
 All notable changes to PRWitness are documented here. Versions follow [Semantic Versioning](https://semver.org/). New entries come from [changesets](https://github.com/changesets/changesets) in `.changeset/` when a release is versioned.
 
+## 0.1.0
+
+### Minor Changes
+
+- 4c53e61: Coverage-based impact map: when a run builds a base it hasn't seen, PRWitness also records which source files each flow executes on the server (`NODE_V8_COVERAGE` and `v8.takeCoverage()`, traced back through the build's source maps, one fresh server per flow). Later runs against that base use it together with the import graph, so a change to an API route or another file no page imports no longer runs every flow. `prwitness impact` uses it too.
+- 4c53e61: Flow `visit` types: `repeat` (a second load in the same browser, warm caches) and `navigate` (load `from`, click `link`, time from the click to content, with `prefetch: false` to block Next.js router prefetches). Impact analysis counts the start page too. The example app has one of each.
+- 4c53e61: `scripts/detection-limit.sh` and a manual **Detection limit** workflow measure how small a planted delay is caught. Laptop results in `docs/detection-limit.md`: 5 ms caught 5/5, no false positives in 10 no-change runs.
+- 4c53e61: JSON Schema for run records: `prwitness schema`, and `schema/run.schema.json` in the package. The TypeScript types are inferred from the same Zod schema, so they can't drift.
+- 4c53e61: Claude Code plugin and marketplace manifests (`/plugin install prwitness --marketplace halilkesgin/prwitness`), and the skills install with `npx skills add halilkesgin/prwitness`.
+- 4c53e61: Empty and loading states: a visit that ends in the flow's `empty` state (default `[data-prwitness-ready="empty"]`) is reported as such instead of timing out or being timed as content, and a `ready` match inside `aria-busy="true"` does not count. New `empty-list` example scenario.
+- 4c53e61: `hydration_ms` metric: time from the ready element appearing to React committing it hydrated, so client-side work that delays interactivity is caught even when content shows up on time. N/A on pages without React. New `slow-hydration` example scenario.
+- 4c53e61: Run records include each version's lockfile hash (`base.lockHash`, `head.lockHash`) and the PostgreSQL server version (`env.postgres`). The Markdown report footer names the PostgreSQL version.
+- 4c53e61: The skills call `npx prwitness` directly and take the base from `default_base`, so they work without `init` rewriting them.
+- 4c53e61: Console and page error text is masked before it is stored: tokens, cookies, credentials in URLs, secret key/value pairs, emails, card-like numbers and long opaque keys.
+
+### Patch Changes
+
+- 4c53e61: The CLI ships as one bundled file built with tsdown: the npm package has 8 files instead of over 30.
+- cbc762f: Clearer setup errors inside agent sandboxes: a read-only `.git` and a Chromium that is installed but cannot start now say so and suggest running outside the sandbox, instead of suggesting `npx playwright install`. The verify skill tells agents to ask for that rather than replace verification with manual checks.
+
 ## 0.1.0-alpha.1 — 2026-12-18
 
 Not published to npm; the next publish includes these changes.
