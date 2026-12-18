@@ -4,6 +4,10 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ## Unreleased
 
+### Changed
+
+- README: install in your own app with `npx prwitness@next init` instead of a local checkout.
+
 ## 0.1.0-alpha.0 — 2026-12-18
 
 First preview release, published to npm under the `next` tag.
