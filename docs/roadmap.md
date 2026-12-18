@@ -68,7 +68,7 @@ Still open from the MVP plan:
 - [x] Record the lockfile hash and Postgres version in run records.
 - [ ] Coverage-based impact map (`NODE_V8_COVERAGE` + Playwright coverage) to replace the regex import graph.
 - [x] JSON Schema for the run record, generated from the types.
-- [ ] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI.
+- [ ] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI. Local done ([results](detection-limit.md)); CI still to run.
 - [ ] End-to-end try in Claude Code and Codex: the agent writes a regression, PRWitness catches it, the agent fixes it.
 - [x] Claude Code plugin manifest and `npx skills add` compatibility.
 

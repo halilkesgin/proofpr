@@ -6,6 +6,7 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ### Added
 
+- `scripts/detection-limit.sh` and a manual **Detection limit** workflow measure how small a planted delay is caught. Laptop results in `docs/detection-limit.md`: 5 ms caught 5/5, no false positives in 10 no-change runs.
 - JSON Schema for run records: `prwitness schema`, and `schema/run.schema.json` in the package. The TypeScript types are inferred from the same Zod schema, so they can't drift.
 - Claude Code plugin and marketplace manifests (`/plugin install prwitness --marketplace halilkesgin/prwitness`), and the skills install with `npx skills add halilkesgin/prwitness`.
 - Empty and loading states: a visit that ends in the flow's `empty` state (default `[data-prwitness-ready="empty"]`) is reported as such instead of timing out or being timed as content, and a `ready` match inside `aria-busy="true"` does not count. New `empty-list` example scenario.

@@ -1,0 +1,47 @@
+name: Detection limit
+
+# Manual experiment: how small a planted server delay does PRWitness catch on a GitHub runner?
+# Results go to the job summary. See docs/detection-limit.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: verify runs per delay
+        default: "5"
+      delays:
+        description: planted delays in ms (0 = no change, the false-positive control)
+        default: "0 3 5 10 20"
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start Postgres with pg_stat_statements
+        run: |
+          docker run -d --name pg -p 54329:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17 \
+            -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
+      - run: npm run build
+      - name: Measure
+        env:
+          REPEATS: ${{ inputs.repeats }}
+          DELAYS: ${{ inputs.delays }}
+        run: |
+          {
+            echo "## Detection limit on ubuntu-latest ($(nproc) CPUs)"
+            echo
+            # shellcheck disable=SC2086
+            scripts/detection-limit.sh "$REPEATS" $DELAYS
+          } >> "$GITHUB_STEP_SUMMARY"
