@@ -8,7 +8,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const event = await getEvent(Number(id));
   if (!event) notFound();
   return (
-    <main data-proofpr-ready="true">
+    <main data-prwitness-ready="true">
       <h1>{event.title}</h1>
       <p>{event.starts_at}</p>
       <p>

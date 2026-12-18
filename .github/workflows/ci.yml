@@ -53,11 +53,11 @@ jobs:
           for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 1; done
       - run: npm run e2e
         env:
-          PROOFPR_E2E_ROUNDS: "10"
+          PRWITNESS_E2E_ROUNDS: "10"
       - name: Upload run records
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: proofpr-runs
-          path: .dev/e2e-events-app/.proofpr/runs/
+          name: prwitness-runs
+          path: .dev/e2e-events-app/.prwitness/runs/
           retention-days: 7

@@ -8,7 +8,7 @@ export default async function EventsPage() {
   return (
     <main>
       <h1>Events</h1>
-      <table data-proofpr-ready={events.length > 0 ? "true" : "empty"}>
+      <table data-prwitness-ready={events.length > 0 ? "true" : "empty"}>
         <tbody>
           {events.map((e) => (
             <tr key={e.id} data-testid="event-row">

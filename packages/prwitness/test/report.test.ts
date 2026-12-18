@@ -41,20 +41,20 @@ describe("renderAgent (token budget)", () => {
   it("is two lines when everything passes", () => {
     const out = renderAgent(run([8, 1]));
     expect(out.split("\n")).toHaveLength(2);
-    expect(out).toMatch(/^proofpr: PASS/);
+    expect(out).toMatch(/^prwitness: PASS/);
   });
   it("stays short even with many flows and findings", () => {
     const out = renderAgent(run([160, 51], 10));
     expect(out.split("\n").length).toBeLessThanOrEqual(40);
     expect(out.length).toBeLessThan(6000); // ~1.5k tokens
-    expect(out).toContain("proofpr show F1");
+    expect(out).toContain("prwitness show F1");
   });
 });
 
 describe("renderMarkdown", () => {
   it("includes a per-flow table and the noise band", () => {
     const md = renderMarkdown(run([160, 51]));
-    expect(md).toContain("## ProofPR — ❌ FAIL");
+    expect(md).toContain("## PRWitness — ❌ FAIL");
     expect(md).toContain("| Metric | base A | base B | head |");
     expect(md).toContain("±");
   });

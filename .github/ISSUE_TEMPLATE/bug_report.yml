@@ -1,18 +1,18 @@
 name: Bug report
-description: ProofPR crashed, reported something wrong, or missed a real change
+description: PRWitness crashed, reported something wrong, or missed a real change
 labels: [type:bug, needs-triage]
 body:
   - type: textarea
     id: what
     attributes:
       label: What happened?
-      description: What you ran, what you expected, and what ProofPR did instead.
+      description: What you ran, what you expected, and what PRWitness did instead.
     validations: { required: true }
   - type: textarea
     id: output
     attributes:
       label: Output
-      description: "`proofpr verify --format agent` output, or the error. Remove anything private."
+      description: "`prwitness verify --format agent` output, or the error. Remove anything private."
       render: text
   - type: textarea
     id: repro
@@ -23,5 +23,5 @@ body:
     id: version
     attributes:
       label: Versions
-      placeholder: "proofpr 0.1.0 · Node 24 · macOS 15 · Next.js 16 · Postgres 17"
+      placeholder: "prwitness 0.1.0 · Node 24 · macOS 15 · Next.js 16 · Postgres 17"
     validations: { required: true }

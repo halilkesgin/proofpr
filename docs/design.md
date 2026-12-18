@@ -1,22 +1,22 @@
-# ProofPR
+# PRWitness
 
-> Your agent wrote the code. ProofPR shows what it actually changed.
+> Your agent wrote the code. PRWitness shows what it actually changed.
 
 **Status** — Working locally as of December 18, 2026: the CLI, skills, example app and tests are in this repository. Not yet published to npm. See the [roadmap](roadmap.md).
 
 **Short description (GitHub)** — Open-source, zero-cost verification for AI-written pull requests: run both versions, diff real behavior, check it against intent.
 
-**Previous name** — BenchSage. Its performance measurement idea is now part of ProofPR.
+**Previous names** — BenchSage (its performance measurement idea is now part of PRWitness), then ProofPR, renamed on December 18, 2026 because an existing AI pull-request tool already uses that name (npm `proof-pr`).
 
 [Roadmap](roadmap.md) · [Spike results](spike-2026-12.md)
 
 ---
 
-## 1. ProofPR in one sentence
+## 1. PRWitness in one sentence
 
-ProofPR **actually runs** the code of a pull request on the old version (base) and the new version (head). It measures what changed in the app's **behavior**: time (ms), network requests, database queries and errors. Then it checks those changes against **what the PR was meant to do**, and reports them with evidence.
+PRWitness **actually runs** the code of a pull request on the old version (base) and the new version (head). It measures what changed in the app's **behavior**: time (ms), network requests, database queries and errors. Then it checks those changes against **what the PR was meant to do**, and reports them with evidence.
 
-Today a reviewer reads the code but doesn't run it. An agent says "tests pass", but it may have written or edited those tests itself. ProofPR closes that gap.
+Today a reviewer reads the code but doesn't run it. An agent says "tests pass", but it may have written or edited those tests itself. PRWitness closes that gap.
 
 ## 2. Glossary
 
@@ -45,7 +45,7 @@ Going into 2027, the bottleneck in software is no longer writing code. It is ver
 
 Note: some of these surveys come from companies that sell review tools, so they may overstate the problem. The direction is consistent, though.
 
-## 4. What ProofPR does and doesn't do
+## 4. What PRWitness does and doesn't do
 
 | Does                                                                              | Doesn't                                                                     |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Note: some of these surveys come from companies that sell review tools, so they 
 | Finds the flows affected by the changed files and runs only those                 | Need a server, an account or a paid API                                     |
 | Uses a policy file to decide how much evidence each risk tier needs               | Promise speedups it hasn't measured                                         |
 
-**Later, optional** — If a team already uses OpenTelemetry or PostHog, ProofPR could read that data to answer "is this flow used often?" The answer would feed the risk tier. ProofPR would only read it, never collect it.
+**Later, optional** — If a team already uses OpenTelemetry or PostHog, PRWitness could read that data to answer "is this flow used often?" The answer would feed the risk tier. PRWitness would only read it, never collect it.
 
 ## 5. How it works
 
@@ -74,10 +74,10 @@ Note: some of these surveys come from companies that sell review tools, so they 
 
 ### From a changed file to the affected flows
 
-Running every flow on every PR is slow, so ProofPR runs only the affected ones.
+Running every flow on every PR is slow, so PRWitness runs only the affected ones.
 
-- **Coverage map (main method)** — during a base run, ProofPR records which files actually execute in each flow. Playwright and CDP cover the browser; `NODE_V8_COVERAGE` covers the server. The map is cached by commit SHA.
-- **Import graph (fallback)** — for files no flow executes, ProofPR follows the import chain to find the pages that use them.
+- **Coverage map (main method)** — during a base run, PRWitness records which files actually execute in each flow. Playwright and CDP cover the browser; `NODE_V8_COVERAGE` covers the server. The map is cached by commit SHA.
+- **Import graph (fallback)** — for files no flow executes, PRWitness follows the import chain to find the pages that use them.
 
 ## 6. Example: `events.ts` changed
 
@@ -98,13 +98,13 @@ The 3 affected flows run 15 rounds each on base and head, in production mode, al
 ### Step 3 — What the agent sees (about 10 lines)
 
 ```text
-proofpr: events.ts affects 3 flows · 15 runs each · noise ±20 ms
+prwitness: events.ts affects 3 flows · 15 runs each · noise ±20 ms
 F1 ⚠ events-list first visit +310 ms (1,240 → 1,550 ms) — unexpected
 F2 ⚠ events-list SQL queries 4 → 54 (N+1 in getEvents) — unexpected
 F3 ✅ event-detail no change (±12 ms, within noise)
 F4 ✅ checkout request /api/events/:id unchanged
 F5 🔎 events.test.ts expected value edited by agent
-FAIL risk=medium · details: proofpr show F1
+FAIL risk=medium · details: prwitness show F1
 ```
 
 ### Step 4 — What the developer sees
@@ -122,7 +122,7 @@ FAIL risk=medium · details: proofpr show F1
 
 ### Step 5 — Optional function benchmark (V1)
 
-If `events.ts` contains pure functions, ProofPR can also benchmark them directly on base and head:
+If `events.ts` contains pure functions, PRWitness can also benchmark them directly on base and head:
 
 | Function                      |    base |    head |       Change |
 | ----------------------------- | ------: | ------: | -----------: |
@@ -131,14 +131,14 @@ If `events.ts` contains pure functions, ProofPR can also benchmark them directly
 
 ### Step 6 — Closing the loop
 
-The agent reads the details of `F2`, batches the `getVenue` calls into a single query and runs ProofPR again. The report turns green and the evidence pack is attached to the PR.
+The agent reads the details of `F2`, batches the `getVenue` calls into a single query and runs PRWitness again. The report turns green and the evidence pack is attached to the PR.
 
 ## 7. Intent
 
 The agent writes this file from plain language and the developer only approves it. The CLI checks the checkable rules deterministically. Items that can't become a rule are marked "verify manually" and never count as passed.
 
 ```yaml
-# .proofpr/intents/events-pagination.yaml
+# .prwitness/intents/events-pagination.yaml
 change: Add pagination of 20 to the events list
 flows: [events-list]
 expect:
@@ -150,7 +150,7 @@ must_not_change:
   - "network requests on other routes"
 ```
 
-The intent file is optional for small PRs. Without one, ProofPR reports the differences but doesn't classify them as expected or unexpected.
+The intent file is optional for small PRs. Without one, PRWitness reports the differences but doesn't classify them as expected or unexpected.
 
 ## 8. Risk and policy
 
@@ -164,7 +164,7 @@ The **risk tier** comes from git history using explainable rules, with no model 
 The **policy** sets which evidence each risk tier requires:
 
 ```yaml
-# .proofpr/policy.yaml
+# .prwitness/policy.yaml
 tiers:
   low: { require: [flows] }
   medium: { require: [flows, network, intent_match] }
@@ -208,7 +208,7 @@ Inherited from BenchSage. These are what make the reports trustworthy.
 | `risk`       | Risk tier from git history                                                           |
 | `provenance` | Reading AI authorship records (Agent Trace, Git AI, commit trailers)                 |
 | `policy`     | Checking the evidence required for each risk tier                                    |
-| `store`      | Saving the evidence pack under `refs/notes/proofpr` and `.proofpr/runs/`             |
+| `store`      | Saving the evidence pack under `refs/notes/prwitness` and `.prwitness/runs/`             |
 | `report`     | Short agent output, Markdown, GitHub PR comment. All from the same JSON              |
 | `skills`     | `verify-change` (main skill), `write-intent`, `explain-finding`, `bisect-regression` |
 
@@ -219,7 +219,7 @@ Inherited from BenchSage. These are what make the reports trustworthy.
 | Decision                                                                               | Why it saves tokens                                                             |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `--format agent` prints at most about 40 lines, one line per finding with an ID (`F3`) | Logs, HAR files, DOM and screenshots never enter the context                    |
-| Details on demand: `proofpr show F3`                                                   | The agent reads only the finding it's investigating                             |
+| Details on demand: `prwitness show F3`                                                   | The agent reads only the finding it's investigating                             |
 | All green means one line and exit code 0                                               | No report to read on a passing PR                                               |
 | Only the affected flows run                                                            | Fewer findings, shorter output, less waiting                                    |
 | No MCP server in the MVP. The agent calls the CLI through the shell                    | MCP tool schemas load into every session. A CLI costs nothing until it's called |
@@ -236,7 +236,7 @@ Two pieces get installed: the **CLI** (an npm package) and the **skills** (`SKIL
 ### Recommended
 
 ```bash
-npx proofpr init
+npx prwitness init
 ```
 
 `init` does the following:
@@ -244,26 +244,26 @@ npx proofpr init
 1. Detects the project: framework, package manager, database.
 2. Detects which agents are present: `.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.gemini/` and installed CLIs.
 3. Writes the skills into the right folders and lists the files it wrote.
-4. Writes a sample `policy.yaml` and a first flow draft under `.proofpr/`.
+4. Writes a sample `policy.yaml` and a first flow draft under `.prwitness/`.
 5. Optionally adds a GitHub Action file.
 
 ### Per agent
 
 | Agent                                 | Installing the skills                                                                                                                                             |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Many agents at once                   | `npx skills add <org>/proofpr` ([npx skills](https://agenticskills.io/learn/npx-skills-cli))                                                                      |
-| Claude Code                           | `/plugin marketplace add <org>/proofpr`, then `/plugin install`. Manually: `.claude/skills/` ([docs](https://code.claude.com/docs/en/discover-plugins))           |
+| Many agents at once                   | `npx skills add <org>/prwitness` ([npx skills](https://agenticskills.io/learn/npx-skills-cli))                                                                      |
+| Claude Code                           | `/plugin marketplace add <org>/prwitness`, then `/plugin install`. Manually: `.claude/skills/` ([docs](https://code.claude.com/docs/en/discover-plugins))           |
 | Codex                                 | `.agents/skills/` in the repo, `~/.agents/skills/` for personal skills. It does not read `.claude/skills` ([source](https://www.testmuai.com/blog/codex-skills/)) |
 | Cursor, Gemini CLI, Copilot, OpenCode | Sources conflict. Each one gets tested by hand before release                                                                                                     |
 | Antigravity                           | `SKILL.md` support not confirmed. Fallback: `AGENTS.md`                                                                                                           |
-| Any tool without skill support        | A short note in `AGENTS.md`: "run `npx proofpr verify --format agent`"                                                                                            |
+| Any tool without skill support        | A short note in `AGENTS.md`: "run `npx prwitness verify --format agent`"                                                                                            |
 
 Agent folder paths change often, so `init` keeps them in one table and CI runs an install test for each agent.
 
 ### CLI
 
-- Try it: `npx proofpr@latest verify`
-- Keep it: `pnpm add -D proofpr`. The version is pinned in `package.json`.
+- Try it: `npx prwitness@latest verify`
+- Keep it: `pnpm add -D prwitness`. The version is pinned in `package.json`.
 - First run: `npx playwright install chromium`. Only Chromium is installed.
 
 ## 13. Tech stack
@@ -273,7 +273,7 @@ Criteria: zero cost, few dependencies, fast `npx` startup, tools the target audi
 | Layer                      | Choice                                                                                                       | Why                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Language and runtime       | TypeScript strict, Node.js 22 and 24 LTS                                                                     | The target audience uses the same language                                        |
-| Monorepo                   | npm workspaces (one `proofpr` package for now)                                                               | No extra tool for contributors. Split into packages when a second adapter arrives |
+| Monorepo                   | npm workspaces (one `prwitness` package for now)                                                               | No extra tool for contributors. Split into packages when a second adapter arrives |
 | CLI                        | Commander.js                                                                                                 | Small and stable                                                                  |
 | Schemas                    | Zod, with JSON Schema generated from it                                                                      | One source of truth for intent, policy and the evidence pack                      |
 | YAML                       | `yaml` package                                                                                               | Error messages with line numbers                                                  |
@@ -284,7 +284,7 @@ Criteria: zero cost, few dependencies, fast `npx` startup, tools the target audi
 | Timing                     | Performance API                                                                                              | In-app marks                                                                      |
 | SQL                        | Test Postgres in Docker with `log_statement` or `pg_stat_statements`. Alternative: Prisma or Drizzle logging | Query counts without touching app code                                            |
 | Function benchmarks (V1)   | Tinybench                                                                                                    | Small, no dependencies                                                            |
-| Storage                    | `refs/notes/proofpr` and `.proofpr/runs/*.json`                                                              | No server, travels with the repo                                                  |
+| Storage                    | `refs/notes/prwitness` and `.prwitness/runs/*.json`                                                              | No server, travels with the repo                                                  |
 | Skills                     | `SKILL.md`, Claude Code plugin manifest                                                                      | One source, thin packaging                                                        |
 | CI                         | Our own GitHub Action                                                                                        | Free on public repos                                                              |
 | Tests and quality          | Vitest, Biome                                                                                                | Fast, one tool each                                                               |
@@ -318,7 +318,7 @@ Criteria: zero cost, few dependencies, fast `npx` startup, tools the target audi
 | Risk scoring              | [Meta DRS](https://engineering.fb.com/2025/08/06/developer-tools/diff-risk-score-drs-ai-risk-aware-software-development-meta/), [DRS-OSS](https://arxiv.org/html/2511.21964v2)                                                                                                                                                              | Produces predictions, not evidence                                             |
 | AI provenance             | [Agent Trace, Git AI](https://starlog.is/articles/ai-agents/cursor-agent-trace)                                                                                                                                                                                                                                                             | Doesn't say whether the code is correct                                        |
 
-**Honest conclusion** — "behavior diff" on its own is not original. ProofPR's difference is **the combination**:
+**Honest conclusion** — "behavior diff" on its own is not original. PRWitness's difference is **the combination**:
 
 1. Measurement at the user-flow level (browser, network, SQL, timing)
 2. Matching the differences against **intent**
@@ -354,7 +354,7 @@ Detailed schedule: [roadmap.md](roadmap.md)
 
 ## 18. Open questions
 
-1. **Name** — On December 18, 2026, the npm name `proofpr` and GitHub `proofpr` were free. `proofpr.com` is registered by someone else. `proofpr.dev`, `proofpr.ai` and `proofpr.io` looked unregistered in RDAP, but this needs confirming at a registrar. No trademark search done yet.
+1. **Name** — PRWitness. On December 18, 2026, npm `prwitness` (no lookalike names), GitHub `prwitness`, `prwitness.com` and `prwitness.dev` were all free (official registry RDAP), and a web search found no tool with that name. A formal trademark search is still to do.
 2. **First user** — Recommended: a solo developer building with Next.js and using Claude Code or Codex. That means CLI first, GitHub Action later.
 3. **Databases** — When to support databases other than Postgres?
 4. **Labs** — Offer the evaluation mode early or later?

@@ -2,7 +2,7 @@ import { type Finding, FLAGGED, type FlowSamples } from "./analyze.js";
 import { shortSha } from "./git.js";
 import type { Impact } from "./impact.js";
 
-export const RUN_SCHEMA = "proofpr/run@1";
+export const RUN_SCHEMA = "prwitness/run@1";
 
 export type RunRecord = {
   schema: typeof RUN_SCHEMA;
@@ -62,7 +62,7 @@ function describe(f: Finding): string {
   }
 }
 
-/** Short output for coding agents. Raw evidence stays on disk; agents fetch it with `proofpr show <id>`. */
+/** Short output for coding agents. Raw evidence stays on disk; agents fetch it with `prwitness show <id>`. */
 export function renderAgent(run: RunRecord): string {
   const lines: string[] = [];
   const flagged = run.findings.filter((f) => FLAGGED.includes(f.verdict));
@@ -73,7 +73,7 @@ export function renderAgent(run: RunRecord): string {
   const total = run.impact.ran.length + run.impact.skipped.length;
 
   lines.push(
-    `proofpr: ${run.result.toUpperCase()} · base ${run.base.label}@${shortSha(run.base.sha)} vs head ${run.head.label}@${shortSha(run.head.sha)}` +
+    `prwitness: ${run.result.toUpperCase()} · base ${run.base.label}@${shortSha(run.base.sha)} vs head ${run.head.label}@${shortSha(run.head.sha)}` +
       ` · ${flows}/${total} flows${flows < total ? ` (${run.impact.ran.join(", ")})` : ""} · ${run.settings.rounds} rounds`,
   );
   if (!flows) lines.push(`no flow affected: ${run.impact.why}`);
@@ -83,14 +83,14 @@ export function renderAgent(run: RunRecord): string {
   if (na.length) tail.push(`${na.length} N/A (${[...new Set(na.map((f) => f.note))].join("; ")})`);
   lines.push(`✅ ${tail.join(" · ")}`);
   for (const note of run.intent?.notes ?? []) lines.push(`☐ verify manually: ${note}`);
-  if (run.result === "fail") lines.push(`details: proofpr show ${flagged[0]?.id ?? "F1"} · full report: proofpr report --format md`);
+  if (run.result === "fail") lines.push(`details: prwitness show ${flagged[0]?.id ?? "F1"} · full report: prwitness report --format md`);
   return lines.join("\n");
 }
 
 export function renderMarkdown(run: RunRecord): string {
   const out: string[] = [];
   const status = run.result === "pass" ? "✅ PASS" : "❌ FAIL";
-  out.push(`## ProofPR — ${status}`);
+  out.push(`## PRWitness — ${status}`);
   out.push("");
   out.push(
     `**base** \`${run.base.label}\` @ \`${shortSha(run.base.sha)}\` · **head** \`${run.head.label}\` @ \`${shortSha(run.head.sha)}\` · ` +

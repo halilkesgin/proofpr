@@ -20,14 +20,14 @@ function render(run: RunRecord, fmt: string): string {
 }
 
 const program = new Command()
-  .name("proofpr")
+  .name("prwitness")
   .description("Run base and head side by side, diff real behavior, check it against intent.")
   .version(pkg.version)
   .showHelpAfterError();
 
 program
   .command("init")
-  .description("create .proofpr/config.yaml and install agent skills in this repo")
+  .description("create .prwitness/config.yaml and install agent skills in this repo")
   .option("--force", "overwrite existing files")
   .action((opts: { force?: boolean }) => {
     const repo = repoRoot(process.cwd());
@@ -35,7 +35,7 @@ program
     for (const f of result.written) console.log(`+ ${f}`);
     for (const f of result.skipped) console.log(`= ${f}`);
     for (const n of result.notes) console.log(`! ${n}`);
-    console.log("\nNext: review .proofpr/config.yaml, then run: proofpr verify");
+    console.log("\nNext: review .prwitness/config.yaml, then run: prwitness verify");
   });
 
 program
@@ -74,7 +74,7 @@ program
   .command("show")
   .description("details and evidence for one finding of the last run")
   .argument("<id>", "finding id, e.g. F1")
-  .option("--run <file>", "run JSON (default: .proofpr/runs/latest.json)")
+  .option("--run <file>", "run JSON (default: .prwitness/runs/latest.json)")
   .option("--lines <n>", "maximum lines", (v) => Number.parseInt(v, 10), 30)
   .action((id: string, opts: { run?: string; lines: number }) => {
     const repo = repoRoot(process.cwd());
@@ -84,7 +84,7 @@ program
 program
   .command("report")
   .description("print the last run again")
-  .option("--run <file>", "run JSON (default: .proofpr/runs/latest.json)")
+  .option("--run <file>", "run JSON (default: .prwitness/runs/latest.json)")
   .addOption(new Option("--format <format>", "output format").choices(["agent", "md", "json"]).default("md"))
   .action((opts: { run?: string; format: string }) => {
     const repo = repoRoot(process.cwd());
@@ -125,8 +125,8 @@ intentCmd
   });
 
 program.parseAsync().catch((e: unknown) => {
-  if (e instanceof UserError) console.error(`proofpr: ${e.message}`);
-  else console.error(`proofpr: ${(e as Error).message ?? e}`);
-  if (process.env.PROOFPR_DEBUG && e instanceof Error) console.error(e.stack);
+  if (e instanceof UserError) console.error(`prwitness: ${e.message}`);
+  else console.error(`prwitness: ${(e as Error).message ?? e}`);
+  if (process.env.PRWITNESS_DEBUG && e instanceof Error) console.error(e.stack);
   process.exit(2);
 });

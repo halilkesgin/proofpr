@@ -1,4 +1,4 @@
-# ProofPR configuration. See the Configuration section of the ProofPR README.
+# PRWitness configuration. See the Configuration section of the PRWitness README.
 version: 1
 default_base: main
 
@@ -19,10 +19,10 @@ database:
 flows:
   - id: events
     path: /events
-    ready: '[data-proofpr-ready="true"]'
+    ready: '[data-prwitness-ready="true"]'
   - id: event-detail
     path: /events/1
-    ready: '[data-proofpr-ready="true"]'
+    ready: '[data-prwitness-ready="true"]'
   - id: home
     path: /
     ready: 'a[href="/events"]'

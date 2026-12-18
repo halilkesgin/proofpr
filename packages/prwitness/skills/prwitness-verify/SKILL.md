@@ -1,22 +1,22 @@
 ---
 
-name: proofpr-verify
+name: prwitness-verify
 description: Prove what a code change does at runtime before you finish a task or open a PR. Runs the base and head versions of the app side by side and reports changes in page time, SQL queries, network requests and errors. Use after changing application code, or when asked whether a change slowed something down or what it changed.
 ---
 
-# Verify a change with ProofPR
+# Verify a change with PRWitness
 
-1. If the change has a clear goal, write an intent first with the `proofpr-intent` skill. Skip this for tiny changes.
+1. If the change has a clear goal, write an intent first with the `prwitness-intent` skill. Skip this for tiny changes.
 2. Run from the repo root (the head defaults to the current working tree, uncommitted changes included):
 
    ```bash
-   {{PROOFPR}} verify --base {{BASE}} --format agent
+   {{PRWITNESS}} verify --base {{BASE}} --format agent
    ```
 
-   Add `--intent .proofpr/intents/<name>.yaml` when you wrote one.
+   Add `--intent .prwitness/intents/<name>.yaml` when you wrote one.
 3. Read the result:
    - Exit code 0 and `PASS`: done. Give the user the first line of the output.
-   - Exit code 1 and `FAIL`: for each `⚠`, `❌` or `🔎` line, run `{{PROOFPR}} show <ID>` and fix the cause in the code. Then verify again.
+   - Exit code 1 and `FAIL`: for each `⚠`, `❌` or `🔎` line, run `{{PRWITNESS}} show <ID>` and fix the cause in the code. Then verify again.
    - Exit code 2: setup error. Read the message, fix the config or environment, or ask the user.
 4. When done, tell the user the final summary line and any `☐ verify manually` items.
 

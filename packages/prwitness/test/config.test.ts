@@ -5,18 +5,18 @@ import { makeRepo } from "./fixtures.js";
 
 describe("loadConfig", () => {
   it("fills in defaults", () => {
-    const { dir } = makeRepo({ ".proofpr/config.yaml": "version: 1\napp: {}\nflows:\n  - id: home\n    path: /\n" });
+    const { dir } = makeRepo({ ".prwitness/config.yaml": "version: 1\napp: {}\nflows:\n  - id: home\n    path: /\n" });
     const config = loadConfig(dir);
     expect(config).toMatchObject({ defaultBase: "main", rounds: 15, warmup: 2, minMs: 5 });
     expect(config.app.install).toBe("npm ci");
-    expect(config.flows[0]?.ready).toBe('[data-proofpr-ready="true"]');
+    expect(config.flows[0]?.ready).toBe('[data-prwitness-ready="true"]');
   });
   it("explains a missing config", () => {
     const { dir } = makeRepo({ "a.txt": "" });
-    expect(() => loadConfig(dir)).toThrow(/proofpr init/);
+    expect(() => loadConfig(dir)).toThrow(/prwitness init/);
   });
   it("reports unknown keys with a line number", () => {
-    const { dir } = makeRepo({ ".proofpr/config.yaml": "version: 1\napp:\n  buld: x\nflows:\n  - id: home\n    path: /\n" });
+    const { dir } = makeRepo({ ".prwitness/config.yaml": "version: 1\napp:\n  buld: x\nflows:\n  - id: home\n    path: /\n" });
     expect(() => loadConfig(dir)).toThrow(/config\.yaml:3 app: Unrecognized key: "buld"/);
   });
 });

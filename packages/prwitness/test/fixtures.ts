@@ -8,7 +8,7 @@ export function makeRepo(files: Record<string, string>): {
   dir: string;
   commit: (files: Record<string, string>, message: string) => string;
 } {
-  const dir = mkdtempSync(join(tmpdir(), "proofpr-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "prwitness-test-"));
   const git = (...args: string[]) =>
     execFileSync("git", args, {
       cwd: dir,

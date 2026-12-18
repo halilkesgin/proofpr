@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time GitHub setup for the ProofPR repository. Safe to re-run.
+# One-time GitHub setup for the PRWitness repository. Safe to re-run.
 #
 #   scripts/github-setup.sh <owner/repo> [--apply]
 #
@@ -93,7 +93,7 @@ milestone() {
     run gh api -X POST "repos/$REPO/milestones" -f title="$title" -f due_on="$due" -f description="$desc"
   fi
 }
-milestone "MVP"  "2027-02-21T23:59:59Z" "First public release: npx proofpr on Next.js + Postgres"
+milestone "MVP"  "2027-02-21T23:59:59Z" "First public release: npx prwitness on Next.js + Postgres"
 milestone "V1"   "2027-04-30T23:59:59Z" "Teams: GitHub Action, risk tiers, policy, provenance"
 milestone "V2"   "2027-08-31T23:59:59Z" "More frameworks, OpenTelemetry, evaluation mode"
 

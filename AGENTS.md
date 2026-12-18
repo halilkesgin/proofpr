@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents working **on the ProofPR repository**. (For using ProofPR in another repo, see the skills in `packages/proofpr/skills/`.)
+Instructions for coding agents working **on the PRWitness repository**. (For using PRWitness in another repo, see the skills in `packages/prwitness/skills/`.)
 
 ## Commands
 
@@ -11,11 +11,11 @@ Instructions for coding agents working **on the ProofPR repository**. (For using
 
 ## Map
 
-- `packages/proofpr/src/verify.ts` orchestrates: impact → prepare (worktrees, install, build, DB, servers) → measure (3 arms, rotated rounds) → analyze → intent → store.
+- `packages/prwitness/src/verify.ts` orchestrates: impact → prepare (worktrees, install, build, DB, servers) → measure (3 arms, rotated rounds) → analyze → intent → store.
 - `stats.ts` owns the noise rules. Don't loosen them to make a test pass.
 - `report.ts` owns all output. `--format agent` has a token budget enforced in `test/report.test.ts`.
 - `config.ts` owns the YAML schemas (Zod). User-facing errors are `UserError` with `file:line` messages and exit code 2.
-- Tests live in `packages/proofpr/test`. Use `test/fixtures.ts` `makeRepo()` for git scenarios.
+- Tests live in `packages/prwitness/test`. Use `test/fixtures.ts` `makeRepo()` for git scenarios.
 
 ## Rules
 
@@ -25,5 +25,6 @@ Instructions for coding agents working **on the ProofPR repository**. (For using
 - Keep functions small and named for what they decide. Comments explain _why_, not what.
 - Add or update tests with every behavior change. Add a scenario patch under `examples/events-app/scenarios/` and an expectation in `scripts/e2e.sh` for new detections.
 - Update `README.md` for user-facing changes and `CHANGELOG.md` under "Unreleased".
-- Don't commit generated files (`dist/`, `.dev/`, `.proofpr/runs/`).
+- Don't commit generated files (`dist/`, `.dev/`, `.prwitness/runs/`).
+- Never delete and regenerate `package-lock.json`. Change dependencies with `npm install <pkg>@<version>`. Regenerating on one OS drops other platforms' optional binaries (TypeScript 7, Next.js SWC) and breaks CI on Linux.
 - Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Commits and PR titles: Conventional Commits.

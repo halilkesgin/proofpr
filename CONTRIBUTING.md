@@ -1,4 +1,4 @@
-# Contributing to ProofPR
+# Contributing to PRWitness
 
 Thanks for helping. This guide covers how to set up, how changes flow, and what a good pull request looks like.
 
@@ -7,7 +7,7 @@ Thanks for helping. This guide covers how to set up, how changes flow, and what 
 - **Everything goes through a pull request**, maintainers included. `main` is protected: no direct pushes, CI must pass.
 - **Open an issue first** for anything bigger than a small fix (new probe, new framework, new command, behavior change). A short discussion saves a rejected PR.
 - **Keep PRs small and focused.** One concern per PR. Refactors and behavior changes go in separate PRs.
-- **Measurement honesty beats features.** ProofPR must never report a change it didn't measure, hide failed runs, or count build time as page time. See the rules in [docs/design.md](docs/design.md#9-measurement-rules).
+- **Measurement honesty beats features.** PRWitness must never report a change it didn't measure, hide failed runs, or count build time as page time. See the rules in [docs/design.md](docs/design.md#9-measurement-rules).
 - Be kind. We follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Setup
@@ -15,7 +15,7 @@ Thanks for helping. This guide covers how to set up, how changes flow, and what 
 You need Node.js 22+ (see `.nvmrc`), git, and PostgreSQL 14+ binaries for the end-to-end tests.
 
 ```bash
-git clone https://github.com/halilkesgin/proofpr.git && cd proofpr
+git clone https://github.com/halilkesgin/prwitness.git && cd prwitness
 npm install
 npx playwright install chromium
 npm run build
@@ -45,17 +45,17 @@ Run `npm run e2e` when you touch the runner, probes, analysis or report. CI runs
 
 ## What a good PR includes
 
-- Tests. Unit tests for logic (`packages/proofpr/test`), and an e2e expectation in `scripts/e2e.sh` for new user-visible behavior.
+- Tests. Unit tests for logic (`packages/prwitness/test`), and an e2e expectation in `scripts/e2e.sh` for new user-visible behavior.
 - A scenario patch in `examples/events-app/scenarios/` when you add a new kind of detection.
 - Docs. Update the README for user-facing changes and `docs/design.md` for design changes.
 - A changelog line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
-- No new runtime dependency without discussing it in the issue first. ProofPR runs via `npx`, so install size matters.
+- No new runtime dependency without discussing it in the issue first. PRWitness runs via `npx`, so install size matters.
 - Agent output stays small. If you change `--format agent`, keep the token budget test passing.
 
 ## Project layout
 
 ```text
-packages/proofpr/        the CLI (TypeScript)
+packages/prwitness/        the CLI (TypeScript)
   src/cli.ts             commands
   src/verify.ts          orchestration
   src/impact.ts          changed files → flows
@@ -64,7 +64,7 @@ packages/proofpr/        the CLI (TypeScript)
   src/analyze.ts         findings, intent matching, test-edit detection
   src/stats.ts           noise band and significance
   src/report.ts          agent, Markdown and JSON output
-  skills/                Agent Skills installed by `proofpr init`
+  skills/                Agent Skills installed by `prwitness init`
 examples/events-app/     example Next.js + Postgres app and scenario patches
 scripts/                 dev Postgres, example repo, e2e, GitHub setup
 docs/                    design, roadmap, maintainers guide
@@ -76,4 +76,4 @@ Welcome. [AGENTS.md](AGENTS.md) tells agents how this repo works. You are still 
 
 ## Licensing
 
-ProofPR is licensed under the [Apache License 2.0](LICENSE). By submitting a contribution, you agree that it is licensed under the same terms (Apache-2.0, section 5). No separate CLA is needed.
+PRWitness is licensed under the [Apache License 2.0](LICENSE). By submitting a contribution, you agree that it is licensed under the same terms (Apache-2.0, section 5). No separate CLA is needed.

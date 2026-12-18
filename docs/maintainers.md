@@ -1,6 +1,6 @@
 # Maintainers guide
 
-How we run ProofPR on GitHub. Contributors: see [CONTRIBUTING.md](../CONTRIBUTING.md).
+How we run PRWitness on GitHub. Contributors: see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## The flow, for everyone (us included)
 
@@ -23,10 +23,10 @@ The repository lives under the personal account for now (free; it can be transfe
 
 ```bash
 brew install gh && gh auth login
-gh repo create halilkesgin/proofpr --public --source . --remote origin
+gh repo create halilkesgin/prwitness --public --source . --remote origin
 git push -u origin main                         # the very first push, before protection exists
-scripts/github-setup.sh halilkesgin/proofpr     # dry run: prints what it will do
-scripts/github-setup.sh halilkesgin/proofpr --apply
+scripts/github-setup.sh halilkesgin/prwitness     # dry run: prints what it will do
+scripts/github-setup.sh halilkesgin/prwitness --apply
 ```
 
 The setup script configures squash-only merging, auto-delete of merged branches, private vulnerability reporting, Discussions, the `main` ruleset, labels, milestones, and one issue per open roadmap item.
@@ -56,7 +56,7 @@ Releases are published to npm by `.github/workflows/release.yml` with **npm Trus
 
 To release:
 
-1. Open a PR that bumps `packages/proofpr/package.json` `version` and moves the "Unreleased" changelog entries under the new version. Merge it.
+1. Open a PR that bumps `packages/prwitness/package.json` `version` and moves the "Unreleased" changelog entries under the new version. Merge it.
 2. Create the release from `main`:
    ```bash
    gh release create v0.1.0-alpha.1 --target main --generate-notes --prerelease   # alpha/beta → npm tag `next`
@@ -64,4 +64,4 @@ To release:
    ```
 3. The Release workflow runs the checks, verifies the tag matches the version, and publishes with provenance.
 
-npm package settings (once): Trusted Publisher = GitHub Actions, `halilkesgin/proofpr`, workflow `release.yml`; publishing access = "Require two-factor authentication and disallow tokens".
+npm package settings (once): Trusted Publisher = GitHub Actions, `halilkesgin/prwitness`, workflow `release.yml`; publishing access = "Require two-factor authentication and disallow tokens".

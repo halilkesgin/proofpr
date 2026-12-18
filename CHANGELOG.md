@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to ProofPR are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to PRWitness are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
@@ -10,12 +10,12 @@ First preview release, published to npm under the `next` tag.
 
 ### Added
 
-- `proofpr verify`: runs base and head (default: the working tree) in git worktrees, measures page time, TTFB, SQL queries, network requests and console errors, and reports changes beyond the noise band.
+- `prwitness verify`: runs base and head (default: the working tree) in git worktrees, measures page time, TTFB, SQL queries, network requests and console errors, and reports changes beyond the noise band.
 - Noise band from two independent base servers (A/B) plus a Mann–Whitney significance check.
 - Impact analysis for Next.js App Router: changed files → affected flows via the import graph, conservative fallback to all flows.
 - Intent files with `expected` / `unexpected` / `contradicts` / `missing` verdicts and `must_not_change` flows.
 - Detection of edited test assertions.
-- `proofpr init`, `show`, `report`, `impact` and `intent check` commands.
+- `prwitness init`, `show`, `report`, `impact` and `intent check` commands.
 - Agent output format within a token budget, Markdown report, JSON run records and `git notes` summaries.
-- Agent Skills: `proofpr-verify` and `proofpr-intent`.
+- Agent Skills: `prwitness-verify` and `prwitness-intent`.
 - Example Next.js + Postgres app with scenario patches, and an end-to-end test.
