@@ -2,7 +2,8 @@
 # End-to-end test: build the CLI, create the example repo, and check that PRWitness
 #   - passes when nothing changed,
 #   - catches the N+1 query and the delay,
-#   - flags a change to a flow the intent protects.
+#   - flags a change to a flow the intent protects,
+#   - catches slower hydration when the HTML is unchanged.
 # Needs Postgres with pg_stat_statements on localhost:54329 (scripts/dev-postgres.sh start, or the CI container).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,6 +33,7 @@ expect "N+1 and delay are caught"    1 'events sql_queries \+50.*venues'        
 expect "report reprints last run"     0 'events ready_ms \+1[0-9]{2}'                      -- report --format agent
 expect "protected flow contradicts"  1 'event-detail ready_ms .* contradicts'             -- verify --head protected-flow --intent .prwitness/intents/events-pagination.yaml --rounds "$ROUNDS"
 expect "show explains a finding"     0 'sqlAdded'                                         -- show F3
+expect "slow hydration is caught"    1 'home hydration_ms \+1[0-9]{2}'                    -- verify --head slow-hydration --rounds "$ROUNDS"
 expect "bad intent is a setup error" 2 'Unrecognized key'                                 -- verify --intent package.json
 
 [ "$failures" = 0 ] && echo "e2e: all passed" || { echo "e2e: $failures failed"; exit 1; }

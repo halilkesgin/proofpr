@@ -12,7 +12,7 @@ Create `.prwitness/intents/<short-name>.yaml` before writing code. Flow ids come
 change: Add pagination of 20 to the events list # one line, plain language
 expect:
   - flow: events-list
-    metric: sql_queries # ready_ms | ttfb_ms | sql_queries | console_errors
+    metric: sql_queries # ready_ms | hydration_ms | ttfb_ms | sql_queries | console_errors
     change: none # increase | decrease | none | any
   - flow: events-list
     request: GET /api/events # method + path, no query string

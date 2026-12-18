@@ -41,11 +41,15 @@ export type Finding = {
 
 export const FLAGGED: Verdict[] = ["changed", "unexpected", "contradicts", "missing", "review"];
 
-const METRIC_DEFS: Array<{ metric: Metric; key: keyof Sample; unit: string; floorKey: "ms" | "count" }> = [
-  { metric: "ready_ms", key: "readyMs", unit: "ms", floorKey: "ms" },
-  { metric: "ttfb_ms", key: "ttfbMs", unit: "ms", floorKey: "ms" },
-  { metric: "sql_queries", key: "sqlQueries", unit: "queries", floorKey: "count" },
-  { metric: "console_errors", key: "errors", unit: "errors", floorKey: "count" },
+// hydration_ms is measured from "visible" to "interactive", so a slower server shows up once, in ready_ms, not twice.
+const hydrationMs = (x: Sample) => (x.interactiveMs === null || x.readyMs === null ? null : Math.max(0, x.interactiveMs - x.readyMs));
+
+const METRIC_DEFS: Array<{ metric: Metric; value: (x: Sample) => number | null; unit: string; floorKey: "ms" | "count" }> = [
+  { metric: "ready_ms", value: (x) => x.readyMs, unit: "ms", floorKey: "ms" },
+  { metric: "hydration_ms", value: hydrationMs, unit: "ms", floorKey: "ms" },
+  { metric: "ttfb_ms", value: (x) => x.ttfbMs, unit: "ms", floorKey: "ms" },
+  { metric: "sql_queries", value: (x) => x.sqlQueries, unit: "queries", floorKey: "count" },
+  { metric: "console_errors", value: (x) => x.errors.length, unit: "errors", floorKey: "count" },
 ];
 
 export function analyzeFlow(flow: Flow, s: FlowSamples, minMs: number, sqlUnavailable: string | null): Omit<Finding, "id">[] {
@@ -83,8 +87,20 @@ export function analyzeFlow(flow: Flow, s: FlowSamples, minMs: number, sqlUnavai
     }
     const values = (arm: Arm) =>
       ok(arm)
-        .map((x) => (def.key === "errors" ? x.errors.length : (x[def.key] as number | null)))
+        .map(def.value)
         .filter((v): v is number => typeof v === "number");
+    if (def.metric === "hydration_ms" && ok("H").length && !(["A", "B", "H"] as Arm[]).some((arm) => values(arm).length)) {
+      findings.push({
+        kind: "metric",
+        flow: flow.id,
+        metric: def.metric,
+        unit: def.unit,
+        changed: false,
+        verdict: "n/a",
+        note: "no React hydration detected",
+      });
+      continue;
+    }
     const c = compare(values("A"), values("B"), values("H"), def.floorKey === "ms" ? minMs : 0.5);
     if (!c) {
       findings.push({
@@ -188,8 +204,8 @@ function evidenceFor(metric: Metric, s: FlowSamples): Record<string, unknown> {
     const uniq = (arm: Arm) => [...new Set(ok(arm).flatMap((x) => x.errors))].slice(0, 5);
     return { baseErrors: uniq("A"), headErrors: uniq("H") };
   }
-  const key = metric === "ready_ms" ? "readyMs" : "ttfbMs";
-  return { baseA: round(ok("A").map((x) => x[key])), baseB: round(ok("B").map((x) => x[key])), head: round(ok("H").map((x) => x[key])) };
+  const def = METRIC_DEFS.find((d) => d.metric === metric)!;
+  return { baseA: round(ok("A").map(def.value)), baseB: round(ok("B").map(def.value)), head: round(ok("H").map(def.value)) };
 }
 
 // ---------- intent ----------

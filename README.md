@@ -38,7 +38,7 @@ details: prwitness show F1 · full report: prwitness report --format md
 
 1. **Impact.** Changed files → the flows (pages) that import them. Anything it can't trace safely runs every flow.
 2. **Run.** Base and head are checked out into git worktrees _outside_ your repo, built in production mode, and each gets its own fresh database seeded by its own seed script.
-3. **Measure.** Three servers: base A, base B and head. Rounds rotate between them. Each visit uses a fresh browser and records time until the `ready` selector appears, TTFB, SQL queries (`pg_stat_statements`), requests and console errors. Tokens, cookies, credentials, emails and card-like numbers in error text are masked before anything is stored.
+3. **Measure.** Three servers: base A, base B and head. Rounds rotate between them. Each visit uses a fresh browser and records time until the `ready` selector appears, time from then until React has hydrated it (`hydration_ms`), TTFB, SQL queries (`pg_stat_statements`), requests and console errors. Tokens, cookies, credentials, emails and card-like numbers in error text are masked before anything is stored.
 4. **Decide.** The base A vs. base B difference is the **noise band**. A change is reported only when it's bigger than the band _and_ statistically significant (Mann–Whitney, p < 0.01).
 5. **Match.** With an [intent](#intents), each change becomes _expected_, _unexpected_, _contradicts_ or _missing_. Edited test assertions are flagged for review.
 6. **Report.** A short summary for agents, a Markdown report for humans, raw samples in `.prwitness/runs/`, and a summary in `git notes` (`refs/notes/prwitness`).
@@ -132,7 +132,7 @@ An intent says what a change should and shouldn't do. Agents write it before cod
 change: Show the first 20 events instead of 50
 expect:
   - flow: events
-    metric: sql_queries # ready_ms | ttfb_ms | sql_queries | console_errors
+    metric: sql_queries # ready_ms | hydration_ms | ttfb_ms | sql_queries | console_errors
     change: none # increase | decrease | none | any
   - flow: events
     request: GET /api/events # method + path
@@ -188,7 +188,7 @@ The output is built for small context windows. A passing run is two lines. A fai
 - Next.js App Router only, for now. Other frameworks work if you set `flows[].entry`, but impact analysis is Next.js-aware.
 - Flows are single page visits (first visit, fresh browser). Clicks, logins and repeat visits are on the [roadmap](docs/roadmap.md).
 - SQL counting needs Postgres with `pg_stat_statements`.
-- "Ready" means visible, not yet hydrated or interactive.
+- `hydration_ms` (visible → interactive) needs React; on other pages it is N/A. It is timed from React's commit, not from event handlers.
 - Results depend on the machine. CI runners are noisier than laptops; the noise band adapts, but small changes may go undetected.
 
 ## Documentation

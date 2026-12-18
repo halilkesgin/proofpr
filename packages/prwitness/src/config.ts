@@ -82,7 +82,7 @@ export function loadConfig(repo: string): Config {
 // ---------- intent ----------
 
 const MetricChange = z.enum(["increase", "decrease", "none", "any"]);
-export const METRICS = ["ready_ms", "ttfb_ms", "sql_queries", "console_errors"] as const;
+export const METRICS = ["ready_ms", "hydration_ms", "ttfb_ms", "sql_queries", "console_errors"] as const;
 export type Metric = (typeof METRICS)[number];
 
 // One strict object (not a union) so a typo like `metrc:` is reported by name.

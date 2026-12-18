@@ -1,0 +1,17 @@
+diff --git a/app/page.tsx b/app/page.tsx
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,5 +1,13 @@
++"use client";
++
+ import Link from "next/link";
+ 
+ export default function Home() {
++  // Scenario: 150 ms of synchronous work during hydration. The HTML is the same, so content shows up as fast as
++  // before, but the page can't respond to clicks until this finishes.
++  if (typeof window !== "undefined") {
++    const end = performance.now() + 150;
++    while (performance.now() < end) {}
++  }
+   return <Link href="/events">Events</Link>;
+ }

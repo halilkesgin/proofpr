@@ -6,6 +6,7 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ### Added
 
+- `hydration_ms` metric: time from the ready element appearing to React committing it hydrated, so client-side work that delays interactivity is caught even when content shows up on time. N/A on pages without React. New `slow-hydration` example scenario.
 - Run records include each version's lockfile hash (`base.lockHash`, `head.lockHash`) and the PostgreSQL server version (`env.postgres`). The Markdown report footer names the PostgreSQL version.
 
 ### Changed

@@ -7,6 +7,8 @@ export type Sample = {
   status: "ok" | "timeout" | "http-error" | "error";
   detail?: string;
   readyMs: number | null;
+  /** When React committed the hydrated ready element: clicks work from here. Null when the page has no React. */
+  interactiveMs: number | null;
   ttfbMs: number | null;
   sqlQueries: number | null;
   sqlTop: Array<{ calls: number; query: string }>;
@@ -16,13 +18,39 @@ export type Sample = {
 
 export type Target = { port: number; dbName?: string };
 
+/**
+ * "Ready" is when the selector appears. "Interactive" is the first React commit after which the ready element
+ * belongs to a hydrated tree. React reports commits to a DevTools hook, also in production builds, so we install
+ * a minimal one. It must exist before React loads, hence the init script.
+ */
 const READY_SCRIPT = (selector: string) => `
   window.__prwitnessReady = null;
+  window.__prwitnessInteractive = null;
+  window.__prwitnessReact = false;
   const check = () => document.querySelector(${JSON.stringify(selector)});
+  const hydrated = (el) => !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
   new MutationObserver((_, obs) => {
     if (window.__prwitnessReady === null && check()) { window.__prwitnessReady = performance.now(); obs.disconnect(); }
   }).observe(document, { childList: true, subtree: true, attributes: true });
+  if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      renderers: new Map(), supportsFiber: true, isDisabled: false,
+      inject(renderer) { window.__prwitnessReact = true; const id = this.renderers.size + 1; this.renderers.set(id, renderer); return id; },
+      onCommitFiberRoot() {
+        if (window.__prwitnessInteractive !== null) return;
+        const el = check();
+        if (!hydrated(el)) return;
+        const now = performance.now();
+        // A client-rendered ready element is committed before the MutationObserver callback runs.
+        if (window.__prwitnessReady === null) window.__prwitnessReady = now;
+        window.__prwitnessInteractive = now;
+      },
+      onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, onScheduleFiberRoot() {}, checkDCE() {},
+    };
+  }
 `;
+
+type PageState = { __prwitnessReady: number | null; __prwitnessInteractive: number | null; __prwitnessReact: boolean };
 
 /** Replace build hashes, ids and query strings so the same request matches across builds. */
 export function normalizeRequest(method: string, url: string): string {
@@ -87,22 +115,45 @@ export class Measurer {
     });
     page.on("pageerror", (e) => errors.push(redact(String(e)).slice(0, 300)));
 
-    const sample: Sample = { status: "ok", readyMs: null, ttfbMs: null, sqlQueries: null, sqlTop: [], requests, errors };
+    const sample: Sample = {
+      status: "ok",
+      readyMs: null,
+      interactiveMs: null,
+      ttfbMs: null,
+      sqlQueries: null,
+      sqlTop: [],
+      requests,
+      errors,
+    };
     try {
       const res = await page.goto(`http://127.0.0.1:${target.port}${flow.path}`, { waitUntil: "commit", timeout: 20_000 });
       if (res && res.status() >= 400) {
         sample.status = "http-error";
         sample.detail = `HTTP ${res.status()}`;
       }
-      await page.waitForFunction(() => (window as unknown as { __prwitnessReady: number | null }).__prwitnessReady !== null, null, {
+      await page.waitForFunction(() => (window as unknown as PageState).__prwitnessReady !== null, null, {
         timeout: 20_000,
       });
       await page.waitForLoadState("load");
+      // After load, React (if any) has registered with the hook. Hydration that never finishes is not a failed
+      // visit, just an unknown interactive time.
+      await page
+        .waitForFunction(
+          () => {
+            const w = window as unknown as PageState;
+            return !w.__prwitnessReact || w.__prwitnessInteractive !== null;
+          },
+          null,
+          { timeout: 10_000 },
+        )
+        .catch(() => {});
       const timing = await page.evaluate(() => ({
-        ready: (window as unknown as { __prwitnessReady: number }).__prwitnessReady,
+        ready: (window as unknown as PageState).__prwitnessReady,
+        interactive: (window as unknown as PageState).__prwitnessInteractive,
         ttfb: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.responseStart ?? null,
       }));
       sample.readyMs = timing.ready;
+      sample.interactiveMs = timing.interactive;
       sample.ttfbMs = timing.ttfb;
     } catch (e) {
       const err = e as Error;

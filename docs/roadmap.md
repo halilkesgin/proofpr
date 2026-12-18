@@ -62,10 +62,10 @@ Done in `packages/prwitness`:
 Still open from the MVP plan:
 
 - [ ] Repeat-visit and in-app navigation scenarios (prefetch on and off).
-- [ ] Wait for hydration ("interactive"), not only visible content.
+- [x] Wait for hydration ("interactive"), not only visible content: `hydration_ms`.
 - [ ] Ready signal: tell an empty list and a loading skeleton apart from real content.
-- [ ] Privacy: mask cookies, tokens and personal data in console error text before storing it.
-- [ ] Record the lockfile hash and Postgres version in run records.
+- [x] Privacy: mask cookies, tokens and personal data in console error text before storing it.
+- [x] Record the lockfile hash and Postgres version in run records.
 - [ ] Coverage-based impact map (`NODE_V8_COVERAGE` + Playwright coverage) to replace the regex import graph.
 - [ ] JSON Schema for the run record, generated from the types.
 - [ ] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI.
@@ -77,7 +77,7 @@ Still open from the MVP plan:
 - [x] Create the GitHub repository (public: https://github.com/halilkesgin/prwitness) and run `scripts/github-setup.sh`.
 - [x] First CI run on GitHub (Dec 18, 2026): `check` on Node 22 and 24 and all 7 e2e checks passed with 10 rounds, no tuning needed.
 - [ ] Set up Changesets, tsdown bundling and npm Trusted Publishing; publish `0.1.0`.
-- [ ] Verify `npx prwitness init` in a clean Next.js project from npm.
+- [x] Verify `npx prwitness init` in a clean Next.js project from npm.
 - [ ] 60-second demo video: an agent adds a feature, an N+1 slips in, PRWitness catches it, the agent fixes it.
 - [ ] Prepare 5 "good first issue" tickets.
 - [ ] Post on Hacker News (Show HN), Reddit and X. Answer issues quickly in the first week.

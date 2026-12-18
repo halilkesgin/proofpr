@@ -7,6 +7,7 @@ function sample(readyMs: number, sql: number): Sample {
   return {
     status: "ok",
     readyMs,
+    interactiveMs: readyMs + 20,
     ttfbMs: readyMs / 2,
     sqlQueries: sql,
     sqlTop: [{ calls: sql, query: "select 1" }],

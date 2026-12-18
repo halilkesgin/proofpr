@@ -5,10 +5,16 @@ import type { Sample } from "../src/measure.js";
 
 const flow = { id: "events", path: "/events", ready: "main" };
 
-function sample(readyMs: number, sqlQueries: number, requests: string[] = ["GET /events"]): Sample {
+function sample(
+  readyMs: number,
+  sqlQueries: number,
+  requests: string[] = ["GET /events"],
+  interactiveMs: number | null = readyMs + 20,
+): Sample {
   return {
     status: "ok",
     readyMs,
+    interactiveMs,
     ttfbMs: readyMs / 2,
     sqlQueries,
     sqlTop: [{ calls: sqlQueries, query: "select 1" }],
@@ -23,6 +29,24 @@ function samples(head: (i: number) => Sample): FlowSamples {
 }
 
 describe("analyzeFlow", () => {
+  it("flags slower hydration even when content appears at the same time", () => {
+    const findings = analyzeFlow(
+      flow,
+      samples((i) => sample(8 + (i % 3) * 0.1, 1, ["GET /events"], 180 + (i % 3) * 0.1)),
+      5,
+      null,
+    );
+    const changed = findings.filter((f) => f.changed).map((f) => f.metric);
+    expect(changed).toEqual(["hydration_ms"]);
+  });
+
+  it("reports hydration_ms as N/A on pages without React", () => {
+    const noReact = (i: number) => sample(8 + (i % 3) * 0.1, 1, ["GET /events"], null);
+    const s: FlowSamples = { A: arm(15, noReact), B: arm(15, noReact), H: arm(15, noReact) };
+    const f = analyzeFlow(flow, s, 5, null).find((x) => x.metric === "hydration_ms");
+    expect(f).toMatchObject({ verdict: "n/a", note: "no React hydration detected" });
+  });
+
   it("finds nothing when head equals base", () => {
     const findings = analyzeFlow(
       flow,
