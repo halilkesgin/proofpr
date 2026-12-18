@@ -24,7 +24,7 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -40,7 +40,7 @@ jobs:
     needs: check
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -56,7 +56,7 @@ jobs:
           PRWITNESS_E2E_ROUNDS: "10"
       - name: Upload run records
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prwitness-runs
           path: .dev/e2e-events-app/.prwitness/runs/
