@@ -7,4 +7,6 @@ npx prwitness init
 npx prwitness verify --base main
 ```
 
+Agent skills only: `/plugin install prwitness --marketplace halilkesgin/prwitness` in Claude Code, or `npx skills add halilkesgin/prwitness`.
+
 Full documentation: https://github.com/halilkesgin/prwitness#readme

@@ -1,0 +1,14 @@
+{
+  "name": "prwitness",
+  "owner": {
+    "name": "The PRWitness Authors"
+  },
+  "description": "PRWitness: verify what a code change does at runtime before it ships.",
+  "plugins": [
+    {
+      "name": "prwitness",
+      "source": "./packages/prwitness",
+      "description": "Skills to verify a change with PRWitness and write intent files."
+    }
+  ]
+}

@@ -70,7 +70,7 @@ Still open from the MVP plan:
 - [ ] JSON Schema for the run record, generated from the types.
 - [ ] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI.
 - [ ] End-to-end try in Claude Code and Codex: the agent writes a regression, PRWitness catches it, the agent fixes it.
-- [ ] Claude Code plugin manifest and `npx skills add` compatibility.
+- [x] Claude Code plugin manifest and `npx skills add` compatibility.
 
 ## Launch — target ~February 23, 2027
 

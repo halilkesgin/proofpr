@@ -47,7 +47,7 @@ export function init(repo: string, opts: { force?: boolean }): InitResult {
         continue;
       }
       mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, readFileSync(src, "utf8").replaceAll("{{PRWITNESS}}", command).replaceAll("{{BASE}}", base));
+      writeFileSync(dest, readFileSync(src, "utf8").replaceAll("npx prwitness ", `${command} `));
       written.push(relative(repo, dest));
     }
   }

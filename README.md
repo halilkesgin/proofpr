@@ -176,6 +176,15 @@ Progress messages appear only in an interactive terminal. Set `PRWITNESS_VERBOSE
 
 They go to `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and other clients). If your repo has an `AGENTS.md`, `init` appends a short section for agents without skill support.
 
+You can also install the skills without `init`:
+
+```bash
+/plugin install prwitness --marketplace halilkesgin/prwitness   # Claude Code plugin
+npx skills add halilkesgin/prwitness                            # any Agent Skills client
+```
+
+The skills call `npx prwitness`, so the project still needs a `.prwitness/config.yaml` (`npx prwitness init`).
+
 The output is built for small context windows. A passing run is two lines. A failing run is one line per finding, and raw evidence stays on disk until an agent asks for it with `prwitness show <id>`.
 
 ## What it is not

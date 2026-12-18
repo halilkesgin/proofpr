@@ -28,4 +28,4 @@ Guidelines:
 - Performance work: say which metric should `decrease`. Features: usually `ready_ms: none` and `sql_queries: none` unless the feature needs more data.
 - Put flows the change must not touch under `must_not_change`.
 - Show the intent to the user in one or two lines and ask them to confirm it before you start coding.
-- Check the file with `{{PRWITNESS}} intent check .prwitness/intents/<short-name>.yaml`.
+- Check the file with `npx prwitness intent check .prwitness/intents/<short-name>.yaml`.

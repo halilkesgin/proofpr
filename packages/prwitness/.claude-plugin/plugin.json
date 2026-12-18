@@ -1,0 +1,11 @@
+{
+  "name": "prwitness",
+  "description": "Prove what a code change does at runtime: run base and head side by side, diff page time, hydration, SQL, requests and errors, and check them against an intent.",
+  "author": {
+    "name": "The PRWitness Authors"
+  },
+  "homepage": "https://github.com/halilkesgin/prwitness#readme",
+  "repository": "https://github.com/halilkesgin/prwitness",
+  "license": "Apache-2.0",
+  "keywords": ["verification", "performance", "regression", "pull-request", "nextjs"]
+}

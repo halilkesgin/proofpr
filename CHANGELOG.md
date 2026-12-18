@@ -6,12 +6,14 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 ### Added
 
+- Claude Code plugin and marketplace manifests (`/plugin install prwitness --marketplace halilkesgin/prwitness`), and the skills install with `npx skills add halilkesgin/prwitness`.
 - Empty and loading states: a visit that ends in the flow's `empty` state (default `[data-prwitness-ready="empty"]`) is reported as such instead of timing out or being timed as content, and a `ready` match inside `aria-busy="true"` does not count. New `empty-list` example scenario.
 - `hydration_ms` metric: time from the ready element appearing to React committing it hydrated, so client-side work that delays interactivity is caught even when content shows up on time. N/A on pages without React. New `slow-hydration` example scenario.
 - Run records include each version's lockfile hash (`base.lockHash`, `head.lockHash`) and the PostgreSQL server version (`env.postgres`). The Markdown report footer names the PostgreSQL version.
 
 ### Changed
 
+- The skills call `npx prwitness` directly and take the base from `default_base`, so they work without `init` rewriting them.
 - Console and page error text is masked before it is stored: tokens, cookies, credentials in URLs, secret key/value pairs, emails, card-like numbers and long opaque keys.
 
 ## 0.1.0-alpha.1 — 2026-12-18
