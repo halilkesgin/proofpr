@@ -1,5 +1,5 @@
 import pg from "pg";
-import { type Browser, chromium } from "playwright";
+import { type Browser, chromium, type Page, type Request } from "playwright";
 import type { Flow } from "./config.js";
 import { redact } from "./redact.js";
 
@@ -13,28 +13,44 @@ export type Target = { port: number; dbName?: string };
  * "Ready" is when the selector appears. "Interactive" is the first React commit after which the ready element
  * belongs to a hydrated tree. React reports commits to a DevTools hook, also in production builds, so we install
  * a minimal one. It must exist before React loads, hence the init script.
+ *
+ * __prwitnessArm(path) restarts detection for an in-app navigation: elements already on the start page don't
+ * count, the target path must be showing, and the clock starts at the click.
  */
 const READY_SCRIPT = (selector: string, empty: string) => `
-  window.__prwitnessReady = null;
-  window.__prwitnessEmpty = false;
-  window.__prwitnessInteractive = null;
-  window.__prwitnessReact = false;
+  const sel = ${JSON.stringify(selector)};
+  const emptySel = ${JSON.stringify(empty)};
   // A match inside a loading region (aria-busy="true", the usual skeleton marker) is not real content yet.
-  const visible = (sel) => [...document.querySelectorAll(sel)].find((el) => !el.closest('[aria-busy="true"]')) ?? null;
-  const check = () => visible(${JSON.stringify(selector)});
-  const emptyState = () => visible(${JSON.stringify(empty)});
+  const visible = (s, skip) => [...document.querySelectorAll(s)].find((el) => !skip.has(el) && !el.closest('[aria-busy="true"]')) ?? null;
   const hydrated = (el) => !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
-  new MutationObserver((_, obs) => {
-    if (window.__prwitnessReady === null && check()) { window.__prwitnessReady = performance.now(); obs.disconnect(); }
-    else if (window.__prwitnessReady === null && emptyState()) { window.__prwitnessEmpty = true; obs.disconnect(); }
-  }).observe(document, { childList: true, subtree: true, attributes: true });
+  let observer = null;
+  window.__prwitnessArm = (path) => {
+    const skip = new Set(path ? document.querySelectorAll(sel + "," + emptySel) : []);
+    const here = () => !path || location.pathname === path;
+    window.__prwitnessReady = null;
+    window.__prwitnessEmpty = false;
+    window.__prwitnessInteractive = null;
+    window.__prwitnessStart = path ? null : 0;
+    window.__prwitnessCheck = () => (here() ? visible(sel, skip) : null);
+    const emptyState = () => (here() ? visible(emptySel, skip) : null);
+    if (path) document.addEventListener("click", (e) => { window.__prwitnessStart ??= e.timeStamp; }, { capture: true, once: true });
+    observer?.disconnect();
+    observer = new MutationObserver(() => {
+      if (window.__prwitnessReady !== null) return;
+      if (window.__prwitnessCheck()) { window.__prwitnessReady = performance.now(); observer.disconnect(); }
+      else if (emptyState()) { window.__prwitnessEmpty = true; observer.disconnect(); }
+    });
+    observer.observe(document, { childList: true, subtree: true, attributes: true });
+  };
+  window.__prwitnessReact = false;
+  window.__prwitnessArm(null);
   if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
       renderers: new Map(), supportsFiber: true, isDisabled: false,
       inject(renderer) { window.__prwitnessReact = true; const id = this.renderers.size + 1; this.renderers.set(id, renderer); return id; },
       onCommitFiberRoot() {
         if (window.__prwitnessInteractive !== null) return;
-        const el = check();
+        const el = window.__prwitnessCheck();
         if (!hydrated(el)) return;
         const now = performance.now();
         // A client-rendered ready element is committed before the MutationObserver callback runs.
@@ -47,6 +63,8 @@ const READY_SCRIPT = (selector: string, empty: string) => `
 `;
 
 type PageState = {
+  __prwitnessArm: (path: string | null) => void;
+  __prwitnessStart: number | null;
   __prwitnessReady: number | null;
   __prwitnessEmpty: boolean;
   __prwitnessInteractive: number | null;
@@ -103,14 +121,19 @@ export class Measurer {
 
   async visit(flow: Flow, target: Target): Promise<Sample> {
     const dbOid = await this.dbOid(target.dbName);
-    if (dbOid !== null) await this.admin!.query("select pg_stat_statements_reset(0, $1, 0)", [dbOid]);
+    const url = (path: string) => `http://127.0.0.1:${target.port}${path}`;
 
-    const context = await this.browser.newContext(); // fresh state = first direct visit
+    const context = await this.browser.newContext(); // fresh state; repeat and navigate warm it up below
     await context.addInitScript(READY_SCRIPT(flow.ready, flow.empty));
+    const blocked = (r: Request) => flow.visit === "navigate" && flow.prefetch === false && !!r.headers()["next-router-prefetch"];
+    if (flow.visit === "navigate" && flow.prefetch === false)
+      await context.route("**/*", (r) => (blocked(r.request()) ? r.abort() : r.continue()));
     const page = await context.newPage();
     const requests: string[] = [];
     const errors: string[] = [];
-    page.on("request", (r) => requests.push(normalizeRequest(r.method(), r.url())));
+    page.on("request", (r) => {
+      if (!blocked(r)) requests.push(normalizeRequest(r.method(), r.url())); // blocked prefetches never reach the server
+    });
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(redact(m.text()).slice(0, 300));
     });
@@ -127,10 +150,22 @@ export class Measurer {
       errors,
     };
     try {
-      const res = await page.goto(`http://127.0.0.1:${target.port}${flow.path}`, { waitUntil: "commit", timeout: 20_000 });
-      if (res && res.status() >= 400) {
-        sample.status = "http-error";
-        sample.detail = `HTTP ${res.status()}`;
+      // Not measured: the first load of a repeat visit, and the start page of a navigation.
+      if (flow.visit === "repeat") await settle(page, url(flow.path), null);
+      if (flow.visit === "navigate") await settle(page, url(flow.from!), flow.link!);
+
+      requests.length = 0;
+      errors.length = 0;
+      if (dbOid !== null) await this.admin!.query("select pg_stat_statements_reset(0, $1, 0)", [dbOid]);
+      if (flow.visit === "navigate") {
+        await page.evaluate((path) => (window as unknown as PageState).__prwitnessArm(path), flow.path);
+        await page.click(flow.link!, { timeout: 20_000 });
+      } else {
+        const res = await page.goto(url(flow.path), { waitUntil: "commit", timeout: 20_000 });
+        if (res && res.status() >= 400) {
+          sample.status = "http-error";
+          sample.detail = `HTTP ${res.status()}`;
+        }
       }
       await page.waitForFunction(
         () => {
@@ -145,20 +180,16 @@ export class Measurer {
           sample.status = "empty";
           sample.detail = `empty state ${flow.empty} shown instead of content`;
         }
+      } else if (flow.visit === "navigate") {
+        // No document load and no hydration in an in-app navigation: only the click-to-content time.
+        const t = await page.evaluate(() => {
+          const w = window as unknown as PageState;
+          return w.__prwitnessStart === null ? null : w.__prwitnessReady! - w.__prwitnessStart;
+        });
+        sample.readyMs = t === null ? null : Math.max(0, t);
       } else {
         await page.waitForLoadState("load");
-        // After load, React (if any) has registered with the hook. Hydration that never finishes is not a failed
-        // visit, just an unknown interactive time.
-        await page
-          .waitForFunction(
-            () => {
-              const w = window as unknown as PageState;
-              return !w.__prwitnessReact || w.__prwitnessInteractive !== null;
-            },
-            null,
-            { timeout: 10_000 },
-          )
-          .catch(() => {});
+        await waitForHydration(page);
         const timing = await page.evaluate(() => ({
           ready: (window as unknown as PageState).__prwitnessReady,
           interactive: (window as unknown as PageState).__prwitnessInteractive,
@@ -202,4 +233,69 @@ export class Measurer {
     this.oidCache.set(name, rows[0].oid);
     return rows[0].oid;
   }
+}
+
+/** After load, React (if any) has registered with the hook. Hydration that never finishes is not a failed visit. */
+async function waitForHydration(page: Page): Promise<void> {
+  await page
+    .waitForFunction(
+      () => {
+        const w = window as unknown as PageState;
+        return !w.__prwitnessReact || w.__prwitnessInteractive !== null;
+      },
+      null,
+      { timeout: 10_000 },
+    )
+    .catch(() => {});
+}
+
+/**
+ * Load a page that is not measured and let it go quiet, the way a user arrives before the measured step:
+ * caches filled, prefetches done, and (for navigation) the link hydrated so the click is handled client-side.
+ */
+async function settle(page: Page, url: string, link: string | null): Promise<void> {
+  await page.goto(url, { waitUntil: "load", timeout: 20_000 });
+  if (link) await hydratedLink(page, link);
+  await networkQuiet(page, 100, 5_000);
+}
+
+async function hydratedLink(page: Page, link: string): Promise<void> {
+  await page.waitForFunction(
+    (selector) => {
+      const el = document.querySelector(selector);
+      const react = (window as unknown as PageState).__prwitnessReact;
+      return !!el && (!react || Object.keys(el).some((k) => k.startsWith("__reactFiber$")));
+    },
+    link,
+    { timeout: 20_000 },
+  );
+}
+
+/** Resolve once no request has been in flight for `quietMs` (Playwright's networkidle always waits 500 ms). */
+function networkQuiet(page: Page, quietMs: number, maxMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    let inFlight = 0;
+    let timer: NodeJS.Timeout | undefined;
+    const done = () => {
+      clearTimeout(timer);
+      clearTimeout(limit);
+      page.off("request", start).off("requestfinished", end).off("requestfailed", end);
+      resolve();
+    };
+    const arm = () => {
+      clearTimeout(timer);
+      if (inFlight === 0) timer = setTimeout(done, quietMs);
+    };
+    const start = () => {
+      inFlight++;
+      clearTimeout(timer);
+    };
+    const end = () => {
+      inFlight = Math.max(0, inFlight - 1);
+      arm();
+    };
+    const limit = setTimeout(done, maxMs);
+    page.on("request", start).on("requestfinished", end).on("requestfailed", end);
+    arm();
+  });
 }

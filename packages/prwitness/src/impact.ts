@@ -30,8 +30,12 @@ export function analyzeImpact(repo: string, flows: Flow[], changed: string[]): I
   const graph = new ImportGraph(repo);
   const reach = new Map<string, Set<string>>(); // flow id -> files it reaches
   for (const flow of flows) {
-    const entries = flow.entry ?? nextAppRouterEntries(repo, flow.path);
-    if (!entries.length) return all(`could not find the source of flow ${flow.id} (${flow.path}); set flows[].entry`);
+    // A navigation also runs the page it starts from.
+    const paths = flow.from ? [flow.from, flow.path] : [flow.path];
+    const found = paths.map((p) => nextAppRouterEntries(repo, p));
+    const entries = flow.entry ?? found.flat();
+    if (!flow.entry && found.some((e) => !e.length))
+      return all(`could not find the source of flow ${flow.id} (${paths.join(" → ")}); set flows[].entry`);
     reach.set(flow.id, graph.reachable(entries));
   }
 

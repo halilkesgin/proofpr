@@ -61,7 +61,7 @@ Done in `packages/prwitness`:
 
 Still open from the MVP plan:
 
-- [ ] Repeat-visit and in-app navigation scenarios (prefetch on and off).
+- [x] Repeat-visit and in-app navigation scenarios (prefetch on and off).
 - [x] Wait for hydration ("interactive"), not only visible content: `hydration_ms`.
 - [x] Ready signal: tell an empty list and a loading skeleton apart from real content.
 - [x] Privacy: mask cookies, tokens and personal data in console error text before storing it.

@@ -10,13 +10,25 @@ export class UserError extends Error {}
 
 // ---------- config ----------
 
-const FlowSchema = z.strictObject({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "use lowercase letters, digits and dashes"),
-  path: z.string().startsWith("/"),
-  ready: z.string().optional(),
-  empty: z.string().optional(),
-  entry: z.array(z.string()).optional(),
-});
+const FlowSchema = z
+  .strictObject({
+    id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "use lowercase letters, digits and dashes"),
+    path: z.string().startsWith("/"),
+    ready: z.string().optional(),
+    empty: z.string().optional(),
+    entry: z.array(z.string()).optional(),
+    visit: z.enum(["first", "repeat", "navigate"]).optional(),
+    from: z.string().startsWith("/").optional(),
+    link: z.string().optional(),
+    prefetch: z.boolean().optional(),
+  })
+  .superRefine((f, ctx) => {
+    if (f.visit === "navigate" && !f.from)
+      ctx.addIssue({ code: "custom", message: "visit: navigate needs 'from', the page to click from" });
+    if (f.visit !== "navigate")
+      for (const key of ["from", "link", "prefetch"] as const)
+        if (f[key] !== undefined) ctx.addIssue({ code: "custom", message: `'${key}' only applies to visit: navigate` });
+  });
 
 const ConfigSchema = z.strictObject({
   version: z.literal(1),
@@ -41,8 +53,22 @@ const ConfigSchema = z.strictObject({
   thresholds: z.strictObject({ min_ms: z.number().min(0).optional() }).optional(),
 });
 
-/** `empty` matches the page's empty state (no data). A visit that ends there is not a measurement of real content. */
-export type Flow = { id: string; path: string; ready: string; empty: string; entry?: string[] };
+/**
+ * `empty` matches the page's empty state (no data). A visit that ends there is not a measurement of real content.
+ * `visit`: first = fresh browser, direct load · repeat = second load in the same browser (warm caches) ·
+ * navigate = load `from`, click `link`, time from the click. `prefetch: false` blocks Next.js router prefetches.
+ */
+export type Flow = {
+  id: string;
+  path: string;
+  ready: string;
+  empty: string;
+  entry?: string[];
+  visit: "first" | "repeat" | "navigate";
+  from?: string;
+  link?: string;
+  prefetch?: boolean;
+};
 
 export type Config = {
   defaultBase: string;
@@ -75,7 +101,13 @@ export function loadConfig(repo: string): Config {
       urlEnv: raw.database.url_env ?? "DATABASE_URL",
       seed: raw.database.seed,
     },
-    flows: raw.flows.map((f) => ({ ...f, ready: f.ready ?? DEFAULT_READY, empty: f.empty ?? DEFAULT_EMPTY })),
+    flows: raw.flows.map((f) => ({
+      ...f,
+      ready: f.ready ?? DEFAULT_READY,
+      empty: f.empty ?? DEFAULT_EMPTY,
+      visit: f.visit ?? "first",
+      ...(f.visit === "navigate" ? { link: f.link ?? `a[href="${f.path}"]`, prefetch: f.prefetch ?? true } : {}),
+    })),
     rounds: raw.runs?.rounds ?? 15,
     warmup: raw.runs?.warmup ?? 2,
     minMs: raw.thresholds?.min_ms ?? 5,

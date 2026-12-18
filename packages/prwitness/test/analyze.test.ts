@@ -29,6 +29,19 @@ function samples(head: (i: number) => Sample): FlowSamples {
 }
 
 describe("analyzeFlow", () => {
+  it("doesn't compare TTFB or hydration for in-app navigation", () => {
+    const nav = { ...flow, visit: "navigate" as const, from: "/" };
+    const findings = analyzeFlow(
+      nav,
+      samples((i) => sample(8 + (i % 3) * 0.1, 1)),
+      5,
+      null,
+    );
+    for (const metric of ["ttfb_ms", "hydration_ms"])
+      expect(findings.find((f) => f.metric === metric)).toMatchObject({ verdict: "n/a", note: "not measured for in-app navigation" });
+    expect(findings.find((f) => f.metric === "ready_ms")?.verdict).toBe("unchanged");
+  });
+
   it("says so when head shows the empty state instead of content", () => {
     const s = samples(() => ({ ...sample(8, 1), status: "empty", readyMs: null, detail: "empty state shown" }));
     const f = analyzeFlow({ ...flow, empty: '[data-prwitness-ready="empty"]' }, s, 5, null).find((x) => x.kind === "failures");

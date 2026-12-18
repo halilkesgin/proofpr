@@ -61,4 +61,9 @@ describe("analyzeImpact", () => {
     const custom = [{ id: "x", path: "/x", ready: "main", entry: ["components/hero.tsx"] }];
     expect(analyzeImpact(dir, custom, ["components/hero.tsx"]).flows).toEqual(["x"]);
   });
+  it("counts the start page of an in-app navigation", () => {
+    const nav = [{ id: "home-to-about", path: "/about", ready: "main", visit: "navigate" as const, from: "/" }];
+    expect(analyzeImpact(dir, nav, ["app/page.tsx"]).flows).toEqual(["home-to-about"]);
+    expect(analyzeImpact(dir, nav, ["components/hero.tsx"]).flows).toEqual(["home-to-about"]);
+  });
 });
