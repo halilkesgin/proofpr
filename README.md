@@ -74,14 +74,15 @@ Requirements today: a Next.js App Router app, `npm`/`pnpm`/`yarn`/`bun`, and (fo
 
 ```bash
 cd your-app
-node /path/to/prwitness/packages/prwitness/dist/cli.js init
+npx prwitness@next init
+npx playwright install chromium   # once per machine
 ```
 
 `init` writes `.prwitness/config.yaml`, adds `.prwitness/runs/` to `.gitignore`, and installs the agent skills. Then:
 
 1. Point `database.admin_url` at your local Postgres and set `database.seed` so both versions start with the same data.
 2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-prwitness-ready="true"` to the element.
-3. Run `prwitness verify`.
+3. Run `npx prwitness verify`.
 
 ## Configuration
 
