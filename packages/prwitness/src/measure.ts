@@ -3,18 +3,9 @@ import { type Browser, chromium } from "playwright";
 import type { Flow } from "./config.js";
 import { redact } from "./redact.js";
 
-export type Sample = {
-  status: "ok" | "empty" | "timeout" | "http-error" | "error";
-  detail?: string;
-  readyMs: number | null;
-  /** When React committed the hydrated ready element: clicks work from here. Null when the page has no React. */
-  interactiveMs: number | null;
-  ttfbMs: number | null;
-  sqlQueries: number | null;
-  sqlTop: Array<{ calls: number; query: string }>;
-  requests: string[];
-  errors: string[];
-};
+import type { Sample } from "./schema.js";
+
+export type { Sample };
 
 export type Target = { port: number; dbName?: string };
 

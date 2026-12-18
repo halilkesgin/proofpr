@@ -1,25 +1,8 @@
-import { type Finding, FLAGGED, type FlowSamples } from "./analyze.js";
+import { type Finding, FLAGGED } from "./analyze.js";
 import { shortSha } from "./git.js";
-import type { Impact } from "./impact.js";
+import type { RunRecord } from "./schema.js";
 
-export const RUN_SCHEMA = "prwitness/run@1";
-
-export type RunRecord = {
-  schema: typeof RUN_SCHEMA;
-  id: string;
-  createdAt: string;
-  result: "pass" | "fail";
-  // lockHash: first 16 hex chars of the lockfile's sha256, null without a lockfile or when nothing was prepared.
-  base: { label: string; sha: string; buildMs: number | null; lockHash: string | null };
-  head: { label: string; sha: string; snapshot: boolean; buildMs: number | null; lockHash: string | null };
-  settings: { rounds: number; warmup: number; minMs: number };
-  changedFiles: string[];
-  impact: Impact & { ran: string[]; skipped: string[] };
-  intent: { file: string; change: string; notes: string[] } | null;
-  env: { node: string; platform: string; arch: string; cpus: number; browser: string; postgres: string | null };
-  findings: Finding[];
-  samples: Record<string, FlowSamples>;
-};
+export { RUN_SCHEMA, type RunRecord } from "./schema.js";
 
 const ICON: Record<string, string> = {
   changed: "⚠",

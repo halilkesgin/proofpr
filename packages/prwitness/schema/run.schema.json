@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "prwitness/run@1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "base": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "sha": {
+          "type": "string"
+        },
+        "buildMs": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lockHash": {
+          "description": "first 16 hex chars of the lockfile's sha256; null without a lockfile or when nothing ran",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "sha",
+        "buildMs",
+        "lockHash"
+      ],
+      "additionalProperties": false
+    },
+    "head": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "sha": {
+          "type": "string"
+        },
+        "snapshot": {
+          "type": "boolean"
+        },
+        "buildMs": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lockHash": {
+          "description": "first 16 hex chars of the lockfile's sha256; null without a lockfile or when nothing ran",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "sha",
+        "snapshot",
+        "buildMs",
+        "lockHash"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "rounds": {
+          "type": "number"
+        },
+        "warmup": {
+          "type": "number"
+        },
+        "minMs": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "rounds",
+        "warmup",
+        "minMs"
+      ],
+      "additionalProperties": false
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "impact": {
+      "type": "object",
+      "properties": {
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "allFlows": {
+          "type": "boolean"
+        },
+        "why": {
+          "type": "string"
+        },
+        "ran": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "flows",
+        "reason",
+        "allFlows",
+        "why",
+        "ran",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "intent": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "change": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "file",
+            "change",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "env": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "cpus": {
+          "type": "number"
+        },
+        "browser": {
+          "type": "string"
+        },
+        "postgres": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "node",
+        "platform",
+        "arch",
+        "cpus",
+        "browser",
+        "postgres"
+      ],
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "request",
+              "failures",
+              "tests"
+            ]
+          },
+          "flow": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "ready_ms",
+              "hydration_ms",
+              "ttfb_ms",
+              "sql_queries",
+              "console_errors"
+            ]
+          },
+          "request": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "baseA": {
+            "type": "number"
+          },
+          "baseB": {
+            "type": "number"
+          },
+          "base": {
+            "type": "number"
+          },
+          "head": {
+            "type": "number"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "band": {
+            "description": "noise band: the base A vs base B difference",
+            "type": "number"
+          },
+          "p": {
+            "type": "number"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "increase",
+              "decrease",
+              "added",
+              "removed"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "unchanged",
+              "ok",
+              "changed",
+              "expected",
+              "unexpected",
+              "contradicts",
+              "missing",
+              "review",
+              "n/a"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "flow",
+          "changed",
+          "verdict"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "samples": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "A": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "empty",
+                    "timeout",
+                    "http-error",
+                    "error"
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "readyMs": {
+                  "description": "ms from navigation start until the ready selector matched outside any aria-busy region",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "interactiveMs": {
+                  "description": "ms until React committed the hydrated ready element; null without React",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ttfbMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlQueries": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlTop": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "calls": {
+                        "type": "number"
+                      },
+                      "query": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "calls",
+                      "query"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "requests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "normalized 'METHOD /path' per request"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "console and page errors, secrets masked"
+                }
+              },
+              "required": [
+                "status",
+                "readyMs",
+                "interactiveMs",
+                "ttfbMs",
+                "sqlQueries",
+                "sqlTop",
+                "requests",
+                "errors"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "B": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "empty",
+                    "timeout",
+                    "http-error",
+                    "error"
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "readyMs": {
+                  "description": "ms from navigation start until the ready selector matched outside any aria-busy region",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "interactiveMs": {
+                  "description": "ms until React committed the hydrated ready element; null without React",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ttfbMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlQueries": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlTop": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "calls": {
+                        "type": "number"
+                      },
+                      "query": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "calls",
+                      "query"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "requests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "normalized 'METHOD /path' per request"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "console and page errors, secrets masked"
+                }
+              },
+              "required": [
+                "status",
+                "readyMs",
+                "interactiveMs",
+                "ttfbMs",
+                "sqlQueries",
+                "sqlTop",
+                "requests",
+                "errors"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "H": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "empty",
+                    "timeout",
+                    "http-error",
+                    "error"
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "readyMs": {
+                  "description": "ms from navigation start until the ready selector matched outside any aria-busy region",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "interactiveMs": {
+                  "description": "ms until React committed the hydrated ready element; null without React",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ttfbMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlQueries": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sqlTop": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "calls": {
+                        "type": "number"
+                      },
+                      "query": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "calls",
+                      "query"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "requests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "normalized 'METHOD /path' per request"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "console and page errors, secrets masked"
+                }
+              },
+              "required": [
+                "status",
+                "readyMs",
+                "interactiveMs",
+                "ttfbMs",
+                "sqlQueries",
+                "sqlTop",
+                "requests",
+                "errors"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "A",
+          "B",
+          "H"
+        ],
+        "additionalProperties": false
+      },
+      "description": "raw samples per flow: base A, base B (noise) and head"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "createdAt",
+    "result",
+    "base",
+    "head",
+    "settings",
+    "changedFiles",
+    "impact",
+    "intent",
+    "env",
+    "findings",
+    "samples"
+  ],
+  "additionalProperties": false,
+  "$id": "https://raw.githubusercontent.com/halilkesgin/prwitness/main/packages/prwitness/schema/run.schema.json",
+  "title": "PRWitness run record"
+}

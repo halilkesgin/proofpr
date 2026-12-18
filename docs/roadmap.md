@@ -67,7 +67,7 @@ Still open from the MVP plan:
 - [x] Privacy: mask cookies, tokens and personal data in console error text before storing it.
 - [x] Record the lockfile hash and Postgres version in run records.
 - [ ] Coverage-based impact map (`NODE_V8_COVERAGE` + Playwright coverage) to replace the regex import graph.
-- [ ] JSON Schema for the run record, generated from the types.
+- [x] JSON Schema for the run record, generated from the types.
 - [ ] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI.
 - [ ] End-to-end try in Claude Code and Codex: the agent writes a regression, PRWitness catches it, the agent fixes it.
 - [x] Claude Code plugin manifest and `npx skills add` compatibility.

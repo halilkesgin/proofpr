@@ -160,6 +160,7 @@ must_not_change:
 | `prwitness verify [--base ref] [--head ref] [--intent file] [--flows a,b] [--all-flows] [--rounds n] [--format agent\|md\|json]` | Measure and report. Exit 0 pass, 1 findings, 2 setup error |
 | `prwitness show <id> [--lines n]`                                                                                                | Evidence for one finding of the last run                   |
 | `prwitness report [--format md\|agent\|json]`                                                                                    | Print the last run again                                   |
+| `prwitness schema`                                                                                                               | JSON Schema of run records                                 |
 | `prwitness impact [--base ref] [--head ref]`                                                                                     | Which flows a change affects, without running anything     |
 | `prwitness intent check <file>`                                                                                                  | Validate an intent file                                    |
 

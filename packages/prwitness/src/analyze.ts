@@ -7,37 +7,9 @@ import { compare, median } from "./stats.js";
 export type Arm = "A" | "B" | "H";
 export type FlowSamples = Record<Arm, Sample[]>;
 
-export type Verdict =
-  | "unchanged" // no change, no intent rule
-  | "ok" // matches intent (no change expected or any allowed)
-  | "changed" // changed, no intent given
-  | "expected" // changed as the intent said
-  | "unexpected" // changed, intent says nothing about it
-  | "contradicts" // changed against the intent
-  | "missing" // intent expected a change that didn't happen
-  | "review" // needs a human look (e.g. edited test assertions)
-  | "n/a";
+import type { Finding, Verdict } from "./schema.js";
 
-export type Finding = {
-  id: string;
-  kind: "metric" | "request" | "failures" | "tests";
-  flow: string | null;
-  metric?: Metric;
-  request?: string;
-  unit?: string;
-  baseA?: number;
-  baseB?: number;
-  base?: number;
-  head?: number;
-  delta?: number;
-  band?: number;
-  p?: number;
-  changed: boolean;
-  direction?: "increase" | "decrease" | "added" | "removed";
-  verdict: Verdict;
-  note?: string;
-  evidence?: Record<string, unknown>;
-};
+export type { Finding, Verdict };
 
 export const FLAGGED: Verdict[] = ["changed", "unexpected", "contradicts", "missing", "review"];
 

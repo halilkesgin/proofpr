@@ -10,12 +10,9 @@ const ROUTE_LEVEL_FILES = /^(layout|template|loading|error|not-found)\.(tsx|ts|j
 const GLOBAL_FILE =
   /(^|\/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|tsconfig\.json|next\.config\.[cm]?[jt]s|middleware\.[jt]s|proxy\.[jt]s|instrumentation\.[jt]s|\.env[^/]*|postcss\.config\.[cm]?[jt]s|tailwind\.config\.[cm]?[jt]s)$/;
 
-export type Impact = {
-  flows: string[];
-  reason: Record<string, string>;
-  allFlows: boolean;
-  why: string;
-};
+import type { Impact } from "./schema.js";
+
+export type { Impact };
 
 /**
  * Decide which flows a set of changed files can affect.

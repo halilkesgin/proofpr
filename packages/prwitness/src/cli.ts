@@ -7,6 +7,7 @@ import { changedFiles, repoRoot, resolveRef, snapshotWorkingTree } from "./git.j
 import { analyzeImpact } from "./impact.js";
 import { init } from "./init.js";
 import { type RunRecord, renderAgent, renderFinding, renderMarkdown } from "./report.js";
+import { runJsonSchema } from "./schema.js";
 import { loadRun } from "./store.js";
 import { verify } from "./verify.js";
 
@@ -79,6 +80,13 @@ program
   .action((id: string, opts: { run?: string; lines: number }) => {
     const repo = repoRoot(process.cwd());
     console.log(renderFinding(loadRun(repo, opts.run && resolve(opts.run)), id, opts.lines));
+  });
+
+program
+  .command("schema")
+  .description("print the JSON Schema of run records (.prwitness/runs/*.json, report --format json)")
+  .action(() => {
+    console.log(JSON.stringify(runJsonSchema(), null, 2));
   });
 
 program

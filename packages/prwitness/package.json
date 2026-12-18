@@ -30,6 +30,7 @@
   },
   "files": [
     "dist",
+    "schema",
     "skills",
     "README.md",
     "LICENSE"
@@ -42,6 +43,7 @@
     "dev": "tsc -p tsconfig.json --watch",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "schema": "tsc -p tsconfig.json && node dist/cli.js schema > schema/run.schema.json",
     "prepack": "npm run build"
   },
   "dependencies": {
