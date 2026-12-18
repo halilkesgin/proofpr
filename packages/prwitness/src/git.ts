@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { UserError } from "./config.js";
+import { accessDenied, SANDBOX_HINT } from "./proc.js";
 
 const IDENTITY = {
   GIT_AUTHOR_NAME: "prwitness",
@@ -54,6 +55,9 @@ export function snapshotWorkingTree(repo: string): Revision {
     if (tree === git(repo, ["rev-parse", "HEAD^{tree}"])) return { label: "HEAD", sha: head, snapshot: false };
     const sha = git(repo, ["commit-tree", tree, "-p", head, "-m", "prwitness: working tree snapshot"], env);
     return { label: "working tree", sha, snapshot: true };
+  } catch (e) {
+    if (accessDenied(e)) throw new UserError(`could not snapshot the working tree: writing to .git was refused. ${SANDBOX_HINT}`);
+    throw e;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

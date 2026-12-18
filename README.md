@@ -186,6 +186,8 @@ Progress messages appear only in an interactive terminal. Set `PRWITNESS_VERBOSE
 
 They go to `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and other clients). If your repo has an `AGENTS.md`, `init` appends a short section for agents without skill support.
 
+**Sandboxed agents:** PRWitness builds both versions, writes git worktrees, starts Chromium and talks to your database, so it can't run inside Codex's `workspace-write` sandbox (`.git` is read-only and macOS refuses to start Chromium). Approve the agent's request to run it outside the sandbox. Inside a sandbox it stops with exit code 2 and says so. See [docs/agent-trials.md](docs/agent-trials.md) for a full run with Claude Code and with Codex.
+
 You can also install the skills without `init`:
 
 ```bash

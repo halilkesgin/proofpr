@@ -87,6 +87,18 @@ export function freePort(): Promise<number> {
   });
 }
 
+/** Agent sandboxes (Codex's workspace-write, for example) keep .git read-only and stop Chromium from starting. */
+export const SANDBOX_HINT =
+  "If you are an agent in a sandbox, run this command outside it (ask the user to approve that): PRWitness needs to write to .git and ~/.cache/prwitness, start Chromium and reach the database.";
+
+const DENIED = /Operation not permitted|insufficient permission|Permission denied|Read-only file system|EPERM|EACCES/;
+
+/** True when an error looks like the OS refused access, as it does inside a sandbox. */
+export function accessDenied(e: unknown): boolean {
+  const err = e as { message?: string; stderr?: unknown };
+  return DENIED.test(`${err?.message ?? ""} ${String(err?.stderr ?? "")}`);
+}
+
 export function tail(text: string, lines: number): string {
   return text.trimEnd().split("\n").slice(-lines).join("\n");
 }

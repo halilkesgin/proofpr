@@ -69,7 +69,7 @@ Still open from the MVP plan:
 - [x] Coverage-based impact map (`NODE_V8_COVERAGE`) alongside the import graph. Browser-only code is still traced by imports.
 - [x] JSON Schema for the run record, generated from the types.
 - [x] Find the detection limit: plant 10–20 ms delays and measure how often they're caught, locally and on CI ([results](detection-limit.md)): 5 ms on a laptop, 10 ms on CI, no false positives.
-- [ ] End-to-end try in Claude Code and Codex: the agent writes a regression, PRWitness catches it, the agent fixes it.
+- [x] End-to-end try in Claude Code and Codex ([docs/agent-trials.md](agent-trials.md)): Claude Code wrote a regression, PRWitness caught it, Claude fixed it. Codex is blocked by its sandbox until approved to run outside it.
 - [x] Claude Code plugin manifest and `npx skills add` compatibility.
 
 ## Launch — target ~February 23, 2027

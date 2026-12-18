@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { testEditFindings } from "../src/analyze.js";
@@ -19,6 +19,18 @@ describe("snapshotWorkingTree", () => {
     expect(snap.snapshot).toBe(true);
     expect(changedFiles(dir, "HEAD", snap.sha).sort()).toEqual(["a.txt", "new.txt"]);
     expect(git(dir, ["status", "--porcelain"])).toContain("?? new.txt"); // index untouched
+  });
+  it.skipIf(process.getuid?.() === 0)("explains a read-only .git, as in an agent sandbox", () => {
+    const { dir } = makeRepo({ "a.txt": "1" });
+    writeFileSync(join(dir, "a.txt"), "2");
+    const objects = join(dir, ".git", "objects");
+    const dirs = [objects, ...readdirSync(objects).map((d) => join(objects, d))];
+    for (const d of dirs) chmodSync(d, 0o555);
+    try {
+      expect(() => snapshotWorkingTree(dir)).toThrow(/writing to .git was refused.*outside it/);
+    } finally {
+      for (const d of dirs) chmodSync(d, 0o755);
+    }
   });
 });
 

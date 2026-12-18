@@ -18,7 +18,7 @@ description: Prove what a code change does at runtime before you finish a task o
 3. Read the result:
    - Exit code 0 and `PASS`: done. Give the user the first line of the output.
    - Exit code 1 and `FAIL`: for each `⚠`, `❌` or `🔎` line, run `npx prwitness show <ID>` and fix the cause in the code. Then verify again.
-   - Exit code 2: setup error. Read the message, fix the config or environment, or ask the user.
+   - Exit code 2: setup error. Read the message, fix the config or environment, or ask the user. PRWitness can't run inside a sandbox that keeps `.git` read-only or blocks Chromium (Codex's `workspace-write`, for example): request to run the command outside the sandbox. Don't replace the verification with manual checks and call it verified.
 4. When done, tell the user the final summary line and any `☐ verify manually` items.
 
 ## Rules
