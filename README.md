@@ -81,7 +81,7 @@ npx playwright install chromium   # once per machine
 `init` writes `.prwitness/config.yaml`, adds `.prwitness/runs/` to `.gitignore`, and installs the agent skills. Then:
 
 1. Point `database.admin_url` at your local Postgres and set `database.seed` so both versions start with the same data.
-2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-prwitness-ready="true"` to the element.
+2. Give every flow a `ready` selector that appears only when real content is visible. The simplest way is to add `data-prwitness-ready="true"` to the element, and `data-prwitness-ready="empty"` to the empty state ("No events yet"). A visit that ends in the empty state is reported instead of being timed as fast content, and a match inside `aria-busy="true"` (a loading skeleton) does not count as ready.
 3. Run `npx prwitness verify`.
 
 ## Configuration
@@ -109,6 +109,7 @@ flows:
   - id: events
     path: /events
     ready: '[data-prwitness-ready="true"]'
+    empty: '[data-prwitness-ready="empty"]'   # default; the page's empty state
   - id: event-detail
     path: /events/1
     entry: [app/events/[id]/page.tsx]   # optional: override impact analysis

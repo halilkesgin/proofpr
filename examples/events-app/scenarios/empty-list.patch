@@ -1,0 +1,15 @@
+diff --git a/lib/events.ts b/lib/events.ts
+--- a/lib/events.ts
++++ b/lib/events.ts
+@@ -12,9 +12,10 @@
+   const { rows } = await pool.query<EventRow>(
+     `select e.id, e.title, e.starts_at::text, v.name as venue_name, v.city
+        from events e join venues v on v.id = e.venue_id
++      where v.city = $2 -- Scenario: the stored cities are capitalized, so this filter matches nothing
+       order by e.starts_at, e.id
+       limit $1`,
+-    [limit],
++    [limit, "istanbul"],
+   );
+   return rows;
+ }

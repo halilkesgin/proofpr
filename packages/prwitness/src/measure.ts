@@ -4,7 +4,7 @@ import type { Flow } from "./config.js";
 import { redact } from "./redact.js";
 
 export type Sample = {
-  status: "ok" | "timeout" | "http-error" | "error";
+  status: "ok" | "empty" | "timeout" | "http-error" | "error";
   detail?: string;
   readyMs: number | null;
   /** When React committed the hydrated ready element: clicks work from here. Null when the page has no React. */
@@ -23,14 +23,19 @@ export type Target = { port: number; dbName?: string };
  * belongs to a hydrated tree. React reports commits to a DevTools hook, also in production builds, so we install
  * a minimal one. It must exist before React loads, hence the init script.
  */
-const READY_SCRIPT = (selector: string) => `
+const READY_SCRIPT = (selector: string, empty: string) => `
   window.__prwitnessReady = null;
+  window.__prwitnessEmpty = false;
   window.__prwitnessInteractive = null;
   window.__prwitnessReact = false;
-  const check = () => document.querySelector(${JSON.stringify(selector)});
+  // A match inside a loading region (aria-busy="true", the usual skeleton marker) is not real content yet.
+  const visible = (sel) => [...document.querySelectorAll(sel)].find((el) => !el.closest('[aria-busy="true"]')) ?? null;
+  const check = () => visible(${JSON.stringify(selector)});
+  const emptyState = () => visible(${JSON.stringify(empty)});
   const hydrated = (el) => !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
   new MutationObserver((_, obs) => {
     if (window.__prwitnessReady === null && check()) { window.__prwitnessReady = performance.now(); obs.disconnect(); }
+    else if (window.__prwitnessReady === null && emptyState()) { window.__prwitnessEmpty = true; obs.disconnect(); }
   }).observe(document, { childList: true, subtree: true, attributes: true });
   if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -50,7 +55,12 @@ const READY_SCRIPT = (selector: string) => `
   }
 `;
 
-type PageState = { __prwitnessReady: number | null; __prwitnessInteractive: number | null; __prwitnessReact: boolean };
+type PageState = {
+  __prwitnessReady: number | null;
+  __prwitnessEmpty: boolean;
+  __prwitnessInteractive: number | null;
+  __prwitnessReact: boolean;
+};
 
 /** Replace build hashes, ids and query strings so the same request matches across builds. */
 export function normalizeRequest(method: string, url: string): string {
@@ -105,7 +115,7 @@ export class Measurer {
     if (dbOid !== null) await this.admin!.query("select pg_stat_statements_reset(0, $1, 0)", [dbOid]);
 
     const context = await this.browser.newContext(); // fresh state = first direct visit
-    await context.addInitScript(READY_SCRIPT(flow.ready));
+    await context.addInitScript(READY_SCRIPT(flow.ready, flow.empty));
     const page = await context.newPage();
     const requests: string[] = [];
     const errors: string[] = [];
@@ -131,30 +141,42 @@ export class Measurer {
         sample.status = "http-error";
         sample.detail = `HTTP ${res.status()}`;
       }
-      await page.waitForFunction(() => (window as unknown as PageState).__prwitnessReady !== null, null, {
-        timeout: 20_000,
-      });
-      await page.waitForLoadState("load");
-      // After load, React (if any) has registered with the hook. Hydration that never finishes is not a failed
-      // visit, just an unknown interactive time.
-      await page
-        .waitForFunction(
-          () => {
-            const w = window as unknown as PageState;
-            return !w.__prwitnessReact || w.__prwitnessInteractive !== null;
-          },
-          null,
-          { timeout: 10_000 },
-        )
-        .catch(() => {});
-      const timing = await page.evaluate(() => ({
-        ready: (window as unknown as PageState).__prwitnessReady,
-        interactive: (window as unknown as PageState).__prwitnessInteractive,
-        ttfb: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.responseStart ?? null,
-      }));
-      sample.readyMs = timing.ready;
-      sample.interactiveMs = timing.interactive;
-      sample.ttfbMs = timing.ttfb;
+      await page.waitForFunction(
+        () => {
+          const w = window as unknown as PageState;
+          return w.__prwitnessReady !== null || w.__prwitnessEmpty;
+        },
+        null,
+        { timeout: 20_000 },
+      );
+      if (await page.evaluate(() => (window as unknown as PageState).__prwitnessEmpty)) {
+        if (sample.status === "ok") {
+          sample.status = "empty";
+          sample.detail = `empty state ${flow.empty} shown instead of content`;
+        }
+      } else {
+        await page.waitForLoadState("load");
+        // After load, React (if any) has registered with the hook. Hydration that never finishes is not a failed
+        // visit, just an unknown interactive time.
+        await page
+          .waitForFunction(
+            () => {
+              const w = window as unknown as PageState;
+              return !w.__prwitnessReact || w.__prwitnessInteractive !== null;
+            },
+            null,
+            { timeout: 10_000 },
+          )
+          .catch(() => {});
+        const timing = await page.evaluate(() => ({
+          ready: (window as unknown as PageState).__prwitnessReady,
+          interactive: (window as unknown as PageState).__prwitnessInteractive,
+          ttfb: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.responseStart ?? null,
+        }));
+        sample.readyMs = timing.ready;
+        sample.interactiveMs = timing.interactive;
+        sample.ttfbMs = timing.ttfb;
+      }
     } catch (e) {
       const err = e as Error;
       if (sample.status === "ok") {

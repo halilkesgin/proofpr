@@ -29,6 +29,13 @@ function samples(head: (i: number) => Sample): FlowSamples {
 }
 
 describe("analyzeFlow", () => {
+  it("says so when head shows the empty state instead of content", () => {
+    const s = samples(() => ({ ...sample(8, 1), status: "empty", readyMs: null, detail: "empty state shown" }));
+    const f = analyzeFlow({ ...flow, empty: '[data-prwitness-ready="empty"]' }, s, 5, null).find((x) => x.kind === "failures");
+    expect(f).toMatchObject({ verdict: "review", changed: true });
+    expect(f?.note).toBe('15/15 head runs showed the empty state ([data-prwitness-ready="empty"]) instead of content');
+  });
+
   it("flags slower hydration even when content appears at the same time", () => {
     const findings = analyzeFlow(
       flow,

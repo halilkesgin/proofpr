@@ -8,6 +8,7 @@
 #   n-plus-one      one query per event + a 150 ms delay (PRWitness should flag both)
 #   protected-flow  slows down event-detail, which the example intent protects
 #   slow-hydration  same HTML on the home page, but 150 ms of client work before it is interactive
+#   empty-list      a filter bug leaves the events list empty (shown as the empty state, not as fast content)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/examples/events-app"

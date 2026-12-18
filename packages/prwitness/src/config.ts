@@ -14,6 +14,7 @@ const FlowSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "use lowercase letters, digits and dashes"),
   path: z.string().startsWith("/"),
   ready: z.string().optional(),
+  empty: z.string().optional(),
   entry: z.array(z.string()).optional(),
 });
 
@@ -40,7 +41,8 @@ const ConfigSchema = z.strictObject({
   thresholds: z.strictObject({ min_ms: z.number().min(0).optional() }).optional(),
 });
 
-export type Flow = { id: string; path: string; ready: string; entry?: string[] };
+/** `empty` matches the page's empty state (no data). A visit that ends there is not a measurement of real content. */
+export type Flow = { id: string; path: string; ready: string; empty: string; entry?: string[] };
 
 export type Config = {
   defaultBase: string;
@@ -53,6 +55,7 @@ export type Config = {
 };
 
 export const DEFAULT_READY = '[data-prwitness-ready="true"]';
+export const DEFAULT_EMPTY = '[data-prwitness-ready="empty"]';
 
 export function loadConfig(repo: string): Config {
   const file = join(repo, CONFIG_FILE);
@@ -72,7 +75,7 @@ export function loadConfig(repo: string): Config {
       urlEnv: raw.database.url_env ?? "DATABASE_URL",
       seed: raw.database.seed,
     },
-    flows: raw.flows.map((f) => ({ ...f, ready: f.ready ?? DEFAULT_READY })),
+    flows: raw.flows.map((f) => ({ ...f, ready: f.ready ?? DEFAULT_READY, empty: f.empty ?? DEFAULT_EMPTY })),
     rounds: raw.runs?.rounds ?? 15,
     warmup: raw.runs?.warmup ?? 2,
     minMs: raw.thresholds?.min_ms ?? 5,

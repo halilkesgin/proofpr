@@ -60,6 +60,7 @@ export function analyzeFlow(flow: Flow, s: FlowSamples, minMs: number, sqlUnavai
   const baseFailed = failed("A") + failed("B");
   const headFailed = failed("H");
   const headDetail = s.H.find((x) => x.status !== "ok")?.detail;
+  const headEmpty = s.H.filter((x) => x.status === "empty").length;
   if (baseFailed || headFailed) {
     findings.push({
       kind: "failures",
@@ -68,7 +69,12 @@ export function analyzeFlow(flow: Flow, s: FlowSamples, minMs: number, sqlUnavai
       head: headFailed,
       changed: headFailed > 0,
       verdict: headFailed > 0 ? "review" : "unchanged",
-      note: headFailed ? `${headFailed}/${s.H.length} head runs failed: ${headDetail}` : `${baseFailed} base runs failed`,
+      note:
+        headEmpty === headFailed && headEmpty > 0
+          ? `${headEmpty}/${s.H.length} head runs showed the empty state (${flow.empty}) instead of content`
+          : headFailed
+            ? `${headFailed}/${s.H.length} head runs failed: ${headDetail}`
+            : `${baseFailed} base runs failed`,
     });
   }
 
