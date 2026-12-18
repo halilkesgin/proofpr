@@ -18,7 +18,11 @@ APPLY="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 run() {
-  if [ "$APPLY" = "--apply" ]; then "$@"; else printf 'would run:'; printf ' %q' "$@"; printf '\n'; fi
+  if [ "$APPLY" = "--apply" ]; then
+    "$@" >/dev/null && echo "  ok: $(cut -c1-100 <<<"$*")"
+  else
+    printf 'would run:'; printf ' %q' "$@"; printf '\n'
+  fi
 }
 
 command -v gh >/dev/null || { echo "install the GitHub CLI first: https://cli.github.com" >&2; exit 1; }
