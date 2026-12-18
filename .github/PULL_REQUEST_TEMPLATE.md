@@ -13,7 +13,7 @@
 
 - [ ] Tests added or updated
 - [ ] README / docs updated for user-facing changes
-- [ ] `CHANGELOG.md` updated under "Unreleased" for user-facing changes
+- [ ] Changeset added (`npm run changeset`) for user-facing changes
 - [ ] No new runtime dependency (or it was agreed in the linked issue)
 - [ ] PR title follows Conventional Commits (`feat(scope): …`, `fix(scope): …`)
 - [ ] A coding agent wrote a significant part of this: yes / no

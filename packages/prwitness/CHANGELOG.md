@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to PRWitness are documented here. Versions follow [Semantic Versioning](https://semver.org/). New entries come from [changesets](https://github.com/changesets/changesets) in `.changeset/` when a release is versioned.
+
+## 0.1.0-alpha.1 — 2026-12-18
+
+Not published to npm; the next publish includes these changes.
+
+### Changed
+
+- README: install in your own app with `npx prwitness@next init` instead of a local checkout.
+- CI: `actions/setup-node` v7 and `actions/upload-artifact` v7.
+
+## 0.1.0-alpha.0 — 2026-12-18
+
+First preview release, published to npm under the `next` tag.
+
+### Added
+
+- `prwitness verify`: runs base and head (default: the working tree) in git worktrees, measures page time, TTFB, SQL queries, network requests and console errors, and reports changes beyond the noise band.
+- Noise band from two independent base servers (A/B) plus a Mann–Whitney significance check.
+- Impact analysis for Next.js App Router: changed files → affected flows via the import graph, conservative fallback to all flows.
+- Intent files with `expected` / `unexpected` / `contradicts` / `missing` verdicts and `must_not_change` flows.
+- Detection of edited test assertions.
+- `prwitness init`, `show`, `report`, `impact` and `intent check` commands.
+- Agent output format within a token budget, Markdown report, JSON run records and `git notes` summaries.
+- Agent Skills: `prwitness-verify` and `prwitness-intent`.
+- Example Next.js + Postgres app with scenario patches, and an end-to-end test.

@@ -1,12 +1,12 @@
 name: Release
 
-# Publishes packages/prwitness to npm when a GitHub release is published.
-# Uses npm Trusted Publishing (OIDC): no npm token is stored anywhere.
-# Pre-releases (e.g. v0.1.0-alpha.1) go to the `next` dist-tag, others to `latest`.
+# Publishes packages/prwitness to npm with npm Trusted Publishing (OIDC): no npm token is stored anywhere.
+# Dormant for now: the package has no Trusted Publisher, so releases are published by hand (docs/maintainers.md).
+# Run it manually once a Trusted Publisher for this workflow is set up on npmjs.com.
+# Pre-releases (e.g. 0.2.0-alpha.0) go to the `next` dist-tag, others to `latest`.
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,13 +30,9 @@ jobs:
       - run: npm install -g npm@latest # Trusted Publishing needs npm 11.5.1 or newer
       - run: npm ci
       - run: npm run check
-      - name: Tag must match package version
-        run: |
-          version="v$(node -p 'require("./packages/prwitness/package.json").version')"
-          if [ "$version" != "$GITHUB_REF_NAME" ]; then
-            echo "release tag $GITHUB_REF_NAME does not match package version $version" >&2
-            exit 1
-          fi
       - name: Publish
         working-directory: packages/prwitness
-        run: npm publish --tag ${{ github.event.release.prerelease && 'next' || 'latest' }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          case "$version" in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish --tag "$tag"

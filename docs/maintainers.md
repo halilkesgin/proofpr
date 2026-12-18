@@ -52,16 +52,18 @@ With a single maintainer, GitHub doesn't let you approve your own PR, so a requi
 
 ## Releases
 
-Releases are published to npm by `.github/workflows/release.yml` with **npm Trusted Publishing**: GitHub Actions proves its identity to npm, so no npm token exists anywhere. The very first version (`0.1.0-alpha.0`) was published by hand to create the package.
+Versions and the changelog come from [Changesets](https://github.com/changesets/changesets). The CLI is bundled with tsdown into one file, `dist/cli.js`.
 
-To release:
+**In every PR with a user-facing change:** run `npm run changeset`, pick the bump (pre-1.0: `minor` for features and behavior changes, `patch` for fixes), and write one line for users. Commit the generated `.changeset/*.md`.
 
-1. Open a PR that bumps `packages/prwitness/package.json` `version` and moves the "Unreleased" changelog entries under the new version. Merge it.
-2. Create the release from `main`:
+**To release:**
+
+1. On a `chore/release-x.y.z` branch: `npm run version-packages`. It turns the changesets into `packages/prwitness/CHANGELOG.md` entries, bumps the version, and updates the lockfile. Open the PR and merge it.
+2. On an up-to-date `main`, publish by hand (npm asks for your 2FA code):
    ```bash
-   gh release create v0.1.0-alpha.1 --target main --generate-notes --prerelease   # alpha/beta → npm tag `next`
-   gh release create v0.1.0 --target main --generate-notes                        # stable → npm tag `latest`
+   npm run release            # check, build, npm publish (next tag for pre-releases), git tag prwitness@x.y.z
+   git push --tags
+   gh release create prwitness@x.y.z --notes-file <(sed -n '/^## x.y.z/,/^## /p' packages/prwitness/CHANGELOG.md | sed '1d;$d')
    ```
-3. The Release workflow runs the checks, verifies the tag matches the version, and publishes with provenance.
 
-npm package settings (once): Trusted Publisher = GitHub Actions, `halilkesgin/prwitness`, workflow `release.yml`; publishing access = "Require two-factor authentication and disallow tokens".
+Publishing is manual because the npm Trusted Publisher is not set up. `.github/workflows/release.yml` is kept for when it is: then add the Trusted Publisher on npmjs.com (GitHub Actions, `halilkesgin/prwitness`, workflow `release.yml`), set publishing access to "Require two-factor authentication and disallow tokens", and run the workflow instead of step 2's `npm run release`. Never create an npm token for this.

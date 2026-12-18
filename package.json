@@ -18,9 +18,13 @@
     "example": "npm run build && scripts/example-repo.sh",
     "e2e": "npm run build && scripts/e2e.sh",
     "db:start": "scripts/dev-postgres.sh start",
-    "db:stop": "scripts/dev-postgres.sh stop"
+    "db:stop": "scripts/dev-postgres.sh stop",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts && biome check --write .",
+    "release": "npm run check && npm run build && changeset publish"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11"
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "^3.2.0"
   }
 }

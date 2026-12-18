@@ -48,7 +48,7 @@ Run `npm run e2e` when you touch the runner, probes, analysis or report. CI runs
 - Tests. Unit tests for logic (`packages/prwitness/test`), and an e2e expectation in `scripts/e2e.sh` for new user-visible behavior.
 - A scenario patch in `examples/events-app/scenarios/` when you add a new kind of detection.
 - Docs. Update the README for user-facing changes and `docs/design.md` for design changes.
-- A changelog line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
+- A changeset for user-facing changes: run `npm run changeset` and commit the file it creates. It becomes the changelog entry in [packages/prwitness/CHANGELOG.md](packages/prwitness/CHANGELOG.md).
 - No new runtime dependency without discussing it in the issue first. PRWitness runs via `npx`, so install size matters.
 - Agent output stays small. If you change `--format agent`, keep the token budget test passing.
 

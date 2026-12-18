@@ -39,11 +39,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "tsc -p tsconfig.json --watch",
+    "build": "tsdown",
+    "dev": "tsdown --watch",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "schema": "tsc -p tsconfig.json && node dist/cli.js schema > schema/run.schema.json",
+    "schema": "tsdown && node dist/cli.js schema > schema/run.schema.json",
     "prepack": "npm run build"
   },
   "dependencies": {
@@ -56,6 +56,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "tsdown": "^0.23.10",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
