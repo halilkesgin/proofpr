@@ -8,9 +8,13 @@ All notable changes to PRWitness are documented here. The format follows [Keep a
 
 - Run records include each version's lockfile hash (`base.lockHash`, `head.lockHash`) and the PostgreSQL server version (`env.postgres`). The Markdown report footer names the PostgreSQL version.
 
+### Changed
+
+- Console and page error text is masked before it is stored: tokens, cookies, credentials in URLs, secret key/value pairs, emails, card-like numbers and long opaque keys.
+
 ## 0.1.0-alpha.1 — 2026-12-18
 
-First release published from GitHub Actions with npm Trusted Publishing.
+Not published to npm; the next publish includes these changes.
 
 ### Changed
 

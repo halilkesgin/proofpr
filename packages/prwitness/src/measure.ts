@@ -1,6 +1,7 @@
 import pg from "pg";
 import { type Browser, chromium } from "playwright";
 import type { Flow } from "./config.js";
+import { redact } from "./redact.js";
 
 export type Sample = {
   status: "ok" | "timeout" | "http-error" | "error";
@@ -82,9 +83,9 @@ export class Measurer {
     const errors: string[] = [];
     page.on("request", (r) => requests.push(normalizeRequest(r.method(), r.url())));
     page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text().slice(0, 300));
+      if (m.type() === "error") errors.push(redact(m.text()).slice(0, 300));
     });
-    page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
+    page.on("pageerror", (e) => errors.push(redact(String(e)).slice(0, 300)));
 
     const sample: Sample = { status: "ok", readyMs: null, ttfbMs: null, sqlQueries: null, sqlTop: [], requests, errors };
     try {
@@ -107,7 +108,8 @@ export class Measurer {
       const err = e as Error;
       if (sample.status === "ok") {
         sample.status = err.name === "TimeoutError" ? "timeout" : "error";
-        sample.detail = err.name === "TimeoutError" ? `ready selector ${flow.ready} not found within 20s` : err.message.split("\n")[0];
+        sample.detail =
+          err.name === "TimeoutError" ? `ready selector ${flow.ready} not found within 20s` : redact(err.message.split("\n")[0] ?? "");
       }
     } finally {
       await context.close();
